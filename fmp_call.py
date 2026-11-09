@@ -75,6 +75,14 @@ PROFILE_OVERRIDES = {
 # quarter-end it is matched to (see _get_primitive_fields).
 ALIGN_TOLERANCE_DAYS = 10
 
+# An earnings report older than this at the forward-return start is stale
+# (about one quarter plus a late-report margin), so surprise fields go NaN.
+STALE_REPORT_DAYS = 135
+
+# FMP's analyst grades history starts in February 2012 for every ticker, so
+# trailing windows reaching earlier than this would be truncated.
+GRADES_START = pd.Timestamp("2012-02-01")
+
 _MONTH_ABBR = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
                "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
@@ -174,6 +182,8 @@ def _eval_formula(formula: str, df: pd.DataFrame, periods_per_year: int = 1) -> 
     year COMM), i.e. N * periods_per_year rows. ROLL_MEAN(FIELD, N) averages
     every period in the trailing N years, current included (20 quarters for
     N=5 on quarterly data); NaN if any period in the window is missing.
+    ROLL_MIN / ROLL_MAX(FIELD or expression, N) are the trailing N-year minimum
+    / maximum over the same window, with the same missing-data rule.
     `df` must have one row per consecutive period (gaps filled with NaN rows)
     for shifts and windows to be calendar-exact.
     """
@@ -182,6 +192,10 @@ def _eval_formula(formula: str, df: pd.DataFrame, periods_per_year: int = 1) -> 
         **_FORMULA_FUNCS,
         "ROLL_MEAN": lambda s, years: s.rolling(years * periods_per_year,
                                                 min_periods=years * periods_per_year).mean(),
+        "ROLL_MIN": lambda s, years: s.rolling(years * periods_per_year,
+                                               min_periods=years * periods_per_year).min(),
+        "ROLL_MAX": lambda s, years: s.rolling(years * periods_per_year,
+                                               min_periods=years * periods_per_year).max(),
     }
 
     def replacer(m):
@@ -241,6 +255,8 @@ class FMP_Financial:
         self._daily_prices  = {}
         self._prices        = {}
         self._offset_prices = {}
+        self._earnings      = None
+        self._grades        = None
 
     def _fetch(self, endpoint: str, **extra_params) -> list[dict]:
         records = _get_json(
@@ -280,6 +296,96 @@ class FMP_Financial:
                 sector, industry = PROFILE_OVERRIDES[self.ticker]
                 self._profile.update(sector=sector, industry=industry)
         return self._profile
+
+    def _get_earnings(self) -> pd.DataFrame:
+        """Reported quarters from FMP's earnings endpoint: announcement date,
+        actual and consensus-estimate EPS and revenue (estimates as recorded
+        just before each report). Empty frame if FMP has none for the ticker."""
+        if self._earnings is None:
+            try:
+                records = _get_json(f"{FMP_BASE}/earnings",
+                                    {"symbol": self.ticker, "limit": 1000, "apikey": API_KEY})
+            except requests.HTTPError:
+                records = []
+            cols = ["epsActual", "epsEstimated", "revenueActual", "revenueEstimated"]
+            df = pd.DataFrame(records, columns=["date"] + cols)
+            df["date"] = pd.to_datetime(df["date"])
+            df[cols] = df[cols].apply(pd.to_numeric, errors="coerce")
+            self._earnings = (df[df["epsActual"].notna() | df["revenueActual"].notna()]
+                              .drop_duplicates("date").sort_values("date").reset_index(drop=True))
+        return self._earnings
+
+    def _get_grades(self) -> pd.DataFrame:
+        """Analyst rating actions (date, firm, upgrade/downgrade/maintain) from
+        FMP's grades endpoint. Empty frame if FMP has none for the ticker."""
+        if self._grades is None:
+            try:
+                records = _get_json(f"{FMP_BASE}/grades",
+                                    {"symbol": self.ticker, "limit": 10000, "apikey": API_KEY})
+            except requests.HTTPError:
+                records = []
+            df = pd.DataFrame(records, columns=["date", "gradingCompany", "action"])
+            df["date"] = pd.to_datetime(df["date"])
+            self._grades = df.sort_values("date").reset_index(drop=True)
+        return self._grades
+
+    def _get_earnings_surprise(self, periods: pd.PeriodIndex, api: str, reports_back: int,
+                               quarters: int = 1) -> pd.Series:
+        """Surprise of a past earnings report, as known at each period's
+        forward-return start (the calendar quarter-end `quarters` after the
+        period, the same date as Price). Uses the `reports_back`-th report
+        before the latest one announced on or before that date (0 = latest).
+
+        api: "EPS_SURPRISE" = actual - estimate EPS (per share); NaN when
+            actual/estimate is beyond 3x either way with |estimate| > 0.01,
+            which flags reports where FMP mixed GAAP and adjusted EPS or split
+            bases rather than real surprises.
+            "REV_SURPRISE_PCT" = (actual - estimate) / estimate revenue x 100;
+            NaN if the estimate is <= 0 or actual/estimate is beyond 2x.
+            Not used in metrics.JSON: FMP's revenue estimates before ~2021 are
+            unreliable (median Tech "beat" 5-10%, vs ~1% from 2022).
+        NaN if the latest report is more than STALE_REPORT_DAYS old (the
+        company stopped reporting or FMP has a gap)."""
+        e = self._get_earnings()
+        if api == "EPS_SURPRISE":
+            act, est = e["epsActual"], e["epsEstimated"]
+            ratio = act / est.where(est.abs() > 0.01)
+            value = (act - est).where(~((ratio > 3) | (ratio < 1 / 3)))
+        elif api == "REV_SURPRISE_PCT":
+            act, est = e["revenueActual"], e["revenueEstimated"]
+            ratio = act / est.where(est > 0)
+            value = ((act - est) / est * 100).where(ratio.between(0.5, 2))
+        else:
+            raise ValueError(f"Unknown earnings API {api!r}")
+        result = {}
+        for p in periods:
+            asof = self._quarter_end(p, quarters)
+            known = e.index[e["date"] <= asof]
+            ok = (len(known) > reports_back
+                  and (asof - e.loc[known[-1], "date"]).days <= STALE_REPORT_DAYS)
+            result[p] = value.loc[known[-1 - reports_back]] if ok else None
+        return pd.Series(result, dtype=float).reindex(periods)
+
+    def _get_net_upgrades(self, periods: pd.PeriodIndex, months: int, quarters: int = 1) -> pd.Series:
+        """(Upgrades - downgrades) over the `months` before each period's
+        forward-return start, divided by the number of distinct firms that
+        issued any rating action on the stock in the 12 months before it (a
+        coverage count, so heavily covered stocks don't dominate). NaN when no
+        firm acted in those 12 months (no usable coverage), and before FMP's
+        grades history covers the full 12 months (GRADES_START)."""
+        g = self._get_grades()
+        result = {}
+        for p in periods:
+            asof = self._quarter_end(p, quarters)
+            if asof - pd.DateOffset(months=12) < GRADES_START:
+                result[p] = None
+                continue
+            year = g[(g["date"] <= asof) & (g["date"] > asof - pd.DateOffset(months=12))]
+            coverage = year["gradingCompany"].nunique()
+            win = year[year["date"] > asof - pd.DateOffset(months=months)]
+            net = (win["action"] == "upgrade").sum() - (win["action"] == "downgrade").sum()
+            result[p] = net / coverage if coverage else None
+        return pd.Series(result, dtype=float).reindex(periods)
 
     def _get_filings(self) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
         """(period-end date, SEC filing date) pairs, one per quarterly income-statement period."""
@@ -543,6 +649,13 @@ class FMP_Financial:
             elif source == "QuarterEndMembership":
                 frame[field_name] = self._get_quarter_end_membership(periods, int(field_cfg["API"]))
                 continue
+            elif source == "EarningsSurprise":
+                frame[field_name] = self._get_earnings_surprise(periods, field_cfg["API"],
+                                                                int(field_cfg.get("ReportsBack", 0)))
+                continue
+            elif source == "AnalystGrades":
+                frame[field_name] = self._get_net_upgrades(periods, int(field_cfg["API"]))
+                continue
             elif source == "FiledBy":
                 frame[field_name] = self._get_filed_by(dates, int(field_cfg["API"]))
                 continue
@@ -575,20 +688,30 @@ class FMP_Financial:
 
     def _get_metrics(self) -> pd.DataFrame:
         fields = self._get_fields()
-        result = pd.DataFrame(index=fields.index)
+        cols = {}  # built up and framed once: inserting column by column fragments the frame
 
         for subset in METRICS_CFG["Metrics"].values():
             for metric_name, metric_cfg in subset.items():
                 rounding = metric_cfg.get("Rounding")
-                result[metric_name] = _eval_formula(metric_cfg["Formula"], fields, self._periods_per_year)
+                cols[metric_name] = _eval_formula(metric_cfg["Formula"], fields, self._periods_per_year)
                 if rounding and rounding != "None":
-                    result[metric_name] = result[metric_name].round(int(rounding))
+                    cols[metric_name] = cols[metric_name].round(int(rounding))
+                # "Bottom_If" uses the same field syntax as "Formula" (FIELD.N
+                # lags included). Its flag "<metric>.B" is 1 where the condition
+                # holds and 0 where it doesn't or can't be evaluated (missing
+                # data), so PanelPrep fills only the flagged missing ranks with
+                # the bottom bucket and every other missing rank with the middle.
+                if "Bottom_If" in metric_cfg:
+                    flag = _eval_formula(metric_cfg["Bottom_If"], fields, self._periods_per_year)
+                    cols[f"{metric_name}.B"] = flag.fillna(False).astype(bool).astype(int)
 
         # Column suffixes for backtesting: ".Y" = target (set in metrics.JSON),
-        # ".D" = drop (neither predictor nor target, e.g. filters/metadata);
+        # ".D" = drop (neither predictor nor target, e.g. filters/metadata),
+        # ".B" = Bottom_If flag of the metric it suffixes;
         # unsuffixed columns are predictors.
-        result["_actual_period_end.D"] = fields["_actual_period_end"]
-        result["_offset_days.D"] = fields["_offset_days"]
+        cols["_actual_period_end.D"] = fields["_actual_period_end"]
+        cols["_offset_days.D"] = fields["_offset_days"]
+        result = pd.DataFrame(cols, index=fields.index)
         # Drop calendar periods no reported quarter-end snapped to.
         result = result[result["_actual_period_end.D"].notna()]
         return result.iloc[-self.n:]

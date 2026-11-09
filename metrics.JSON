@@ -39,7 +39,8 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
-                "Bottom_If":"E_P <= 0"
+                "Family":"Internal_Growth",
+                "Bottom_If":"EARN_COMM <= 0"
                 },
             "Int_G_Rate":{
                 "Description":"Internal Growth Rate",
@@ -47,7 +48,8 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
-                "Bottom_If":"E_P <= 0"
+                "Family":"Internal_Growth",
+                "Bottom_If":"EARN_COMM <= 0"
                 },
             "EPS_Growth_1Yr":{
                 "Description":"Earnings Per Share Growth",
@@ -55,14 +57,8 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"E_P <= 0"
-                },
-            "SPS_Growth_1Yr":{
-                "Description":"Sales Per Share Growth",
-                "Formula":"((SPS.0 - SPS.1) / SPS.1 * 100).where((SPS.0 > 0) & (SPS.1 > 0))",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher"
+                "Family":"EPS_Growth",
+                "Bottom_If":"EPS.0 <= 0"
                 },
             "EPS_CAGR_3Yr":{
                 "Description":"Earnings Per Share 3-Year CAGR",
@@ -70,7 +66,8 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"E_P <= 0"
+                "Family":"EPS_Growth",
+                "Bottom_If":"EPS.0 <= 0"
                 },
             "EPS_CAGR_5Yr":{
                 "Description":"Earnings Per Share 5-Year CAGR",
@@ -78,21 +75,44 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"E_P <= 0"
+                "Family":"EPS_Growth",
+                "Bottom_If":"EPS.0 <= 0"
+                },
+            "SPS_Growth_1Yr":{
+                "Description":"Sales Per Share Growth",
+                "Formula":"((SPS.0 - SPS.1) / SPS.1 * 100).where((SPS.0 > 0) & (SPS.1 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Growth",
+                "Bottom_If":"SPS.0 <= 0"
                 },
             "SPS_CAGR_3Yr":{
                 "Description":"Sales Per Share 3-Year CAGR",
                 "Formula":"(((SPS.0 / SPS.3) ** (1/3) - 1) * 100).where((SPS.0 > 0) & (SPS.3 > 0))",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Sales_Growth",
+                "Bottom_If":"SPS.0 <= 0"
                 },
             "SPS_CAGR_5Yr":{
                 "Description":"Sales Per Share 5-Year CAGR",
                 "Formula":"(((SPS.0 / SPS.5) ** (1/5) - 1) * 100).where((SPS.0 > 0) & (SPS.5 > 0))",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Sales_Growth",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "CFOPS_Growth_1Yr":{
+                "Description":"Cash Flow from Operations per Share 1-Year Growth",
+                "Formula":"((CFOPS.0 - CFOPS.1) / CFOPS.1 * 100).where((CFOPS.0 > 0) & (CFOPS.1 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"CF_Growth",
+                "Bottom_If":"CFOPS.0 <= 0"
                 },
             "CFOPS_CAGR_3Yr":{
                 "Description":"Cash Flow from Operations per Share 3-Year CAGR",
@@ -100,7 +120,8 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"CFO_P <= 0"
+                "Family":"CF_Growth",
+                "Bottom_If":"CFOPS.0 <= 0"
                 },
             "CFOPS_CAGR_5Yr":{
                 "Description":"Cash Flow from Operations per Share 5-Year CAGR",
@@ -108,7 +129,17 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"CFO_P <= 0"
+                "Family":"CF_Growth",
+                "Bottom_If":"CFOPS.0 <= 0"
+                },
+            "FCFPS_Growth_1Yr":{
+                "Description":"Free Cash Flow per Share 1-Year Growth",
+                "Formula":"((FCF_PS.0 - FCF_PS.1) / FCF_PS.1 * 100).where((FCF_PS.0 > 0) & (FCF_PS.1 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"CF_Growth",
+                "Bottom_If":"FCF_PS.0 <= 0"
                 },
             "FCFPS_CAGR_3Yr":{
                 "Description":"Free Cash Flow per Share 3-Year CAGR",
@@ -116,7 +147,8 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"FCF_P <= 0"
+                "Family":"CF_Growth",
+                "Bottom_If":"FCF_PS.0 <= 0"
                 },
             "FCFPS_CAGR_5Yr":{
                 "Description":"Free Cash Flow per Share 5-Year CAGR",
@@ -124,28 +156,32 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"FCF_P <= 0"
+                "Family":"CF_Growth",
+                "Bottom_If":"FCF_PS.0 <= 0"
                 },
             "Inv_Rate":{
                 "Description":"Rate of Fixed Investment",
                 "Formula":"INV_RATE",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "Inv_Rate_3Yr":{
                 "Description":"Rate of Fixed Investment 3-Year Average",
                 "Formula":"(INV_RATE.0 + INV_RATE.1 + INV_RATE.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "Inv_Rate_5Yr":{
                 "Description":"Rate of Fixed Investment 5-Year Average",
                 "Formula":"(INV_RATE.0 + INV_RATE.1 + INV_RATE.2 + INV_RATE.3 + INV_RATE.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "CapX_Intensity":{
                 "Description":"Capital Expenditures as % of Cash Flow from Operations; NaN if CFO <= 0",
@@ -153,7 +189,8 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
-                "Bottom_If":"CFO_P <= 0"
+                "Family":"Investment",
+                "Bottom_If":"CFO <= 0"
                 },
             "CapX_Intensity_3Yr":{
                 "Description":"3-Year Capital Expenditures as % of 3-Year Cash Flow from Operations (cash-weighted average); NaN if 3-year CFO <= 0",
@@ -161,7 +198,8 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
-                "Bottom_If":"CFO_P <= 0"
+                "Family":"Investment",
+                "Bottom_If":"(CFO.0 + CFO.1 + CFO.2) <= 0"
                 },
             "CapX_Intensity_5Yr":{
                 "Description":"5-Year Capital Expenditures as % of 5-Year Cash Flow from Operations (cash-weighted average); NaN if 5-year CFO <= 0",
@@ -169,28 +207,32 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
-                "Bottom_If":"CFO_P <= 0"
+                "Family":"Investment",
+                "Bottom_If":"(CFO.0 + CFO.1 + CFO.2 + CFO.3 + CFO.4) <= 0"
                 },
             "Asset_G_Rate":{
                 "Description":"Total Asset Growth (YoY Change in Total Assets; Fama-French Investment Measure)",
                 "Formula":"((ASSETS.0 / ASSETS.1 - 1) * 100).where(ASSETS.1 > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "Asset_G_Rate_3Yr":{
                 "Description":"Total Asset Growth, Annualized over 3 Years",
                 "Formula":"(((ASSETS.0 / ASSETS.3) ** (1/3) - 1) * 100).where((ASSETS.0 > 0) & (ASSETS.3 > 0))",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "Asset_G_Rate_5Yr":{
                 "Description":"Total Asset Growth, Annualized over 5 Years",
                 "Formula":"(((ASSETS.0 / ASSETS.5) ** (1/5) - 1) * 100).where((ASSETS.0 > 0) & (ASSETS.5 > 0))",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Lower"
+                "Direction":"Lower",
+                "Family":"Investment"
                 },
             "Payout_CAGR_3Yr":{
                 "Description":"Common Stock Payout 3-Year CAGR",
@@ -198,7 +240,8 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"Payout_YLD <= 0"
+                "Family":"Payout_Growth",
+                "Bottom_If":"COMM_PAYOUT_PS.0 <= 0"
                 },
             "Payout_CAGR_5Yr":{
                 "Description":"Common Stock Payout 5-Year CAGR",
@@ -206,140 +249,490 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
-                "Bottom_If":"Payout_YLD <= 0"
+                "Family":"Payout_Growth",
+                "Bottom_If":"COMM_PAYOUT_PS.0 <= 0"
+                },
+            "RD_Sales_1Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
+                "Formula":"RD_SALES",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_1Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
+                "Formula":"RD_SALES",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_3Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_3Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_5Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_5Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
                 }
             },
         "Value":{
-            "E_P":{
+            "E_P_Ind":{
                 "Description":"Earnings Yield (%): EPS / Price; negative for losses",
                 "Formula":"EPS / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Earnings_Yield"
                 },
-            "S_P":{
+            "E_P_Unv":{
+                "Description":"Earnings Yield (%): EPS / Price; negative for losses",
+                "Formula":"EPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Earnings_Yield"
+                },
+            "E_P_Hist_Pos_3Yr":{
+                "Description":"Earnings Yield vs Own History, 3 Years: (Current E/P - 3-Year Min E/P) / (3-Year Max E/P - 3-Year Min E/P), over the 12 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((EPS / Price - ROLL_MIN(EPS / Price, 3)) / (ROLL_MAX(EPS / Price, 3) - ROLL_MIN(EPS / Price, 3))).where(ROLL_MAX(EPS / Price, 3) > ROLL_MIN(EPS / Price, 3))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "E_P_Hist_Pos_5Yr":{
+                "Description":"Earnings Yield vs Own History, 5 Years: (Current E/P - 5-Year Min E/P) / (5-Year Max E/P - 5-Year Min E/P), over the 20 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((EPS / Price - ROLL_MIN(EPS / Price, 5)) / (ROLL_MAX(EPS / Price, 5) - ROLL_MIN(EPS / Price, 5))).where(ROLL_MAX(EPS / Price, 5) > ROLL_MIN(EPS / Price, 5))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "S_P_Ind":{
                 "Description":"Sales Yield (%): Sales per Share / Price",
                 "Formula":"SPS / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
                 },
-            "B_P":{
-                "Description":"Book Yield (%): Book Value per Share / Price; negative for negative book equity",
-                "Formula":"BVPS / Price * 100",
+            "S_P_Unv":{
+                "Description":"Sales Yield (%): Sales per Share / Price",
+                "Formula":"SPS / Price * 100",
                 "Rounding":"3",
-                "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
                 },
-            "CFO_P":{
+            "CFO_P_Ind":{
                 "Description":"Operating Cash Flow Yield (%): CFO per Share / Price",
                 "Formula":"CFOPS / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "FCF_P":{
+            "CFO_P_Unv":{
+                "Description":"Operating Cash Flow Yield (%): CFO per Share / Price",
+                "Formula":"CFOPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "FCF_P_Ind":{
                 "Description":"Free Cash Flow Yield (%): FCF per Share / Price",
                 "Formula":"FCF_PS / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "EBITDA_EV":{
+            "FCF_P_Unv":{
+                "Description":"Free Cash Flow Yield (%): FCF per Share / Price",
+                "Formula":"FCF_PS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "CFO_P_Hist_Pos_3Yr":{
+                "Description":"Operating Cash Flow Yield vs Own History, 3 Years: (Current CFO/P - 3-Year Min CFO/P) / (3-Year Max CFO/P - 3-Year Min CFO/P), over the 12 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((CFOPS / Price - ROLL_MIN(CFOPS / Price, 3)) / (ROLL_MAX(CFOPS / Price, 3) - ROLL_MIN(CFOPS / Price, 3))).where(ROLL_MAX(CFOPS / Price, 3) > ROLL_MIN(CFOPS / Price, 3))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "CFO_P_Hist_Pos_5Yr":{
+                "Description":"Operating Cash Flow Yield vs Own History, 5 Years: (Current CFO/P - 5-Year Min CFO/P) / (5-Year Max CFO/P - 5-Year Min CFO/P), over the 20 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((CFOPS / Price - ROLL_MIN(CFOPS / Price, 5)) / (ROLL_MAX(CFOPS / Price, 5) - ROLL_MIN(CFOPS / Price, 5))).where(ROLL_MAX(CFOPS / Price, 5) > ROLL_MIN(CFOPS / Price, 5))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "FCF_P_Hist_Pos_3Yr":{
+                "Description":"Free Cash Flow Yield vs Own History, 3 Years: (Current FCF/P - 3-Year Min FCF/P) / (3-Year Max FCF/P - 3-Year Min FCF/P), over the 12 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((FCF_PS / Price - ROLL_MIN(FCF_PS / Price, 3)) / (ROLL_MAX(FCF_PS / Price, 3) - ROLL_MIN(FCF_PS / Price, 3))).where(ROLL_MAX(FCF_PS / Price, 3) > ROLL_MIN(FCF_PS / Price, 3))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "FCF_P_Hist_Pos_5Yr":{
+                "Description":"Free Cash Flow Yield vs Own History, 5 Years: (Current FCF/P - 5-Year Min FCF/P) / (5-Year Max FCF/P - 5-Year Min FCF/P), over the 20 quarters to date (current included); 1 = cheapest vs its own history, 0 = most expensive; NaN if any quarter is missing or max = min",
+                "Formula":"((FCF_PS / Price - ROLL_MIN(FCF_PS / Price, 5)) / (ROLL_MAX(FCF_PS / Price, 5) - ROLL_MIN(FCF_PS / Price, 5))).where(ROLL_MAX(FCF_PS / Price, 5) > ROLL_MIN(FCF_PS / Price, 5))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Hist_Earnings_Yield"
+                },
+            "EBITDA_EV_Ind":{
                 "Description":"EBITDA Yield on Enterprise Value (%); NaN if EV <= 0",
                 "Formula":"(EBITDA / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "CFO_EV":{
+            "EBITDA_EV_Unv":{
+                "Description":"EBITDA Yield on Enterprise Value (%); NaN if EV <= 0",
+                "Formula":"(EBITDA / EV * 100).where(EV > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "CFO_EV_Ind":{
                 "Description":"Operating Cash Flow Yield on Enterprise Value (%); NaN if EV <= 0",
                 "Formula":"(CFO / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "EBITDA_EV_Rel_5Yr":{
-                "Description":"EBITDA Yield on EV (%) less its 5-Year Average (all periods in trailing 5 years, current included); positive = cheaper than usual; NaN if EV <= 0 in any of them",
-                "Formula":"(EBITDA / EV * 100).where(EV > 0) - ROLL_MEAN((EBITDA / EV * 100).where(EV > 0), 5)",
+            "CFO_EV_Unv":{
+                "Description":"Operating Cash Flow Yield on Enterprise Value (%); NaN if EV <= 0",
+                "Formula":"(CFO / EV * 100).where(EV > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            // Growth-projected ("Proj_") yields: current per-share figure x (1 + its 3-Year CAGR), over Price.
+            // 1 + CAGR = (X.0 / X.3) ** (1/3), capped at 1.5 (50%/yr) so recoveries from a tiny base don't dominate.
+            // No usable base (X.3 <= 0 or missing): factor 1, i.e. the plain yield. NaN if the figure is <= 0 now (Bottom_If).
+            "Proj_E_P_Ind":{
+                "Description":"Growth-Projected Earnings Yield (%): EPS x (1 + 3-Year EPS CAGR) / Price; CAGR capped at 50%/yr, 0 if EPS <= 0 3 years ago; NaN if EPS <= 0 now",
+                "Formula":"(EPS.0 * ((EPS.0 / EPS.3) ** (1/3)).clip(upper=1.5).where(EPS.3 > 0, 1) / Price * 100).where(EPS.0 > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Earnings_Yield",
+                "Bottom_If":"EPS.0 <= 0"
                 },
-            // Growth-adjusted yields: yield (%) x 5-Year Sales per Share CAGR (decimal),
-            // an inverse PEG on sales growth; NaN unless sales per share grew over the 5 years.
-            "E_P_G5Yr":{
-                "Description":"Earnings Yield (%) x 5-Year SPS CAGR; NaN if SPS CAGR <= 0",
-                "Formula":"((EPS / Price * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((SPS.5 > 0) & (SPS > SPS.5))",
+            "Proj_E_P_Unv":{
+                "Description":"Growth-Projected Earnings Yield (%): EPS x (1 + 3-Year EPS CAGR) / Price; CAGR capped at 50%/yr, 0 if EPS <= 0 3 years ago; NaN if EPS <= 0 now",
+                "Formula":"(EPS.0 * ((EPS.0 / EPS.3) ** (1/3)).clip(upper=1.5).where(EPS.3 > 0, 1) / Price * 100).where(EPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Earnings_Yield",
+                "Bottom_If":"EPS.0 <= 0"
+                },
+            "Proj_CFO_P_Ind":{
+                "Description":"Growth-Projected Operating Cash Flow Yield (%): CFO per Share x (1 + 3-Year CFOPS CAGR) / Price; CAGR capped at 50%/yr, 0 if CFOPS <= 0 3 years ago; NaN if CFOPS <= 0 now",
+                "Formula":"(CFOPS.0 * ((CFOPS.0 / CFOPS.3) ** (1/3)).clip(upper=1.5).where(CFOPS.3 > 0, 1) / Price * 100).where(CFOPS.0 > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield",
+                "Bottom_If":"CFOPS.0 <= 0"
                 },
-            "S_P_G5Yr":{
-                "Description":"Sales Yield (%) x 5-Year SPS CAGR; NaN if SPS CAGR <= 0",
-                "Formula":"((SPS / Price * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((SPS.5 > 0) & (SPS > SPS.5))",
+            "Proj_CFO_P_Unv":{
+                "Description":"Growth-Projected Operating Cash Flow Yield (%): CFO per Share x (1 + 3-Year CFOPS CAGR) / Price; CAGR capped at 50%/yr, 0 if CFOPS <= 0 3 years ago; NaN if CFOPS <= 0 now",
+                "Formula":"(CFOPS.0 * ((CFOPS.0 / CFOPS.3) ** (1/3)).clip(upper=1.5).where(CFOPS.3 > 0, 1) / Price * 100).where(CFOPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield",
+                "Bottom_If":"CFOPS.0 <= 0"
+                },
+            "Proj_FCF_P_Ind":{
+                "Description":"Growth-Projected Free Cash Flow Yield (%): FCF per Share x (1 + 3-Year FCFPS CAGR) / Price; CAGR capped at 50%/yr, 0 if FCFPS <= 0 3 years ago; NaN if FCFPS <= 0 now",
+                "Formula":"(FCF_PS.0 * ((FCF_PS.0 / FCF_PS.3) ** (1/3)).clip(upper=1.5).where(FCF_PS.3 > 0, 1) / Price * 100).where(FCF_PS.0 > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield",
+                "Bottom_If":"FCF_PS.0 <= 0"
                 },
-            "B_P_G5Yr":{
-                "Description":"Book Yield (%) x 5-Year SPS CAGR; NaN if SPS CAGR <= 0",
-                "Formula":"((BVPS / Price * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((SPS.5 > 0) & (SPS > SPS.5))",
+            "Proj_FCF_P_Unv":{
+                "Description":"Growth-Projected Free Cash Flow Yield (%): FCF per Share x (1 + 3-Year FCFPS CAGR) / Price; CAGR capped at 50%/yr, 0 if FCFPS <= 0 3 years ago; NaN if FCFPS <= 0 now",
+                "Formula":"(FCF_PS.0 * ((FCF_PS.0 / FCF_PS.3) ** (1/3)).clip(upper=1.5).where(FCF_PS.3 > 0, 1) / Price * 100).where(FCF_PS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield",
+                "Bottom_If":"FCF_PS.0 <= 0"
+                },
+            "FCF_SBC_P_1Yr_Ind":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, current TTM; negative if SBC exceeds FCF",
+                "Formula":"FCF_SBC_YLD",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "CFO_P_G5Yr":{
-                "Description":"Operating Cash Flow Yield (%) x 5-Year SPS CAGR; NaN if SPS CAGR <= 0",
-                "Formula":"((CFOPS / Price * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((SPS.5 > 0) & (SPS > SPS.5))",
+            "FCF_SBC_P_1Yr_Unv":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, current TTM; negative if SBC exceeds FCF",
+                "Formula":"FCF_SBC_YLD",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "FCF_SBC_P_3Yr_Ind":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 3-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "FCF_P_G5Yr":{
-                "Description":"Free Cash Flow Yield (%) x 5-Year SPS CAGR; NaN if SPS CAGR <= 0",
-                "Formula":"((FCF_PS / Price * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((SPS.5 > 0) & (SPS > SPS.5))",
+            "FCF_SBC_P_3Yr_Unv":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 3-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "FCF_SBC_P_5Yr_Ind":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 5-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2 + FCF_SBC_YLD.3 + FCF_SBC_YLD.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
                 },
-            "EBITDA_EV_G5Yr":{
-                "Description":"EBITDA Yield on EV (%) x 5-Year SPS CAGR; NaN if EV <= 0 or SPS CAGR <= 0",
-                "Formula":"((EBITDA / EV * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((EV > 0) & (SPS.5 > 0) & (SPS > SPS.5))",
+            "FCF_SBC_P_5Yr_Unv":{
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 5-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2 + FCF_SBC_YLD.3 + FCF_SBC_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Cash_Flow_Yield"
+                },
+            "GP_EV_1Yr_Ind":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), current TTM",
+                "Formula":"GP_EV_YLD",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
                 },
-            "CFO_EV_G5Yr":{
-                "Description":"Operating Cash Flow Yield on EV (%) x 5-Year SPS CAGR; NaN if EV <= 0 or SPS CAGR <= 0",
-                "Formula":"((CFO / EV * 100) * ((SPS / SPS.5) ** (1/5) - 1)).where((EV > 0) & (SPS.5 > 0) & (SPS > SPS.5))",
+            "GP_EV_1Yr_Unv":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), current TTM",
+                "Formula":"GP_EV_YLD",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "GP_EV_3Yr_Ind":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), 3-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
+                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
                 },
-            // Dropped 2026-10-11: PEG_3Yr, PEG_5Yr and P_E_Rel_5Yr had lots of missing values
-            // (~30% of in-index Technology rows; undefined when EPS or EPS CAGR <= 0).
-            // "PEG_3Yr":{
-                // "Description":"P/E to 3-Year EPS CAGR (%); NaN if EPS <= 0 or CAGR <= 0",
-                // "Formula":"(PE / EPS_CAGR_3Y).where(EPS_CAGR_3Y > 0)",
-                // "Rounding":"3",
-                // "Standardize":"Industry_Group",
-                // "Direction":"Lower"
-                // },
-            // "PEG_5Yr":{
-                // "Description":"P/E to 5-Year EPS CAGR (%); NaN if EPS <= 0 or CAGR <= 0",
-                // "Formula":"(PE / EPS_CAGR_5Y).where(EPS_CAGR_5Y > 0)",
-                // "Rounding":"3",
-                // "Standardize":"Industry_Group",
-                // "Direction":"Lower"
-                // },
-            // "P_E_Rel_5Yr":{
-                // "Description":"P/E less its 5-Year Average (all periods in trailing 5 years, current included: 20 quarters on quarterly data); NaN if EPS <= 0 in any of them",
-                // "Formula":"PE - ROLL_MEAN(PE, 5)",
-                // "Rounding":"3",
-                // "Standardize":"Universe",
-                // "Direction":"Lower"
-                // }
+            "GP_EV_3Yr_Unv":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), 3-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
+                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "GP_EV_5Yr_Ind":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), 5-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
+                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2 + GP_EV_YLD.3 + GP_EV_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "GP_EV_5Yr_Unv":{
+                "Description":"Gross Profit Yield on Enterprise Value (%), 5-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
+                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2 + GP_EV_YLD.3 + GP_EV_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "Proj_S_P_1Yr_Ind":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 1-Year SPS growth) / Price; growth capped at 50%/yr, 0 if SPS <= 0 1 year ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.1) ** (1/1)).clip(upper=1.5).where(SPS.1 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "Proj_S_P_1Yr_Unv":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 1-Year SPS growth) / Price; growth capped at 50%/yr, 0 if SPS <= 0 1 year ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.1) ** (1/1)).clip(upper=1.5).where(SPS.1 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "Proj_S_P_3Yr_Ind":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 3-Year SPS CAGR) / Price; growth capped at 50%/yr, 0 if SPS <= 0 3 years ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.3) ** (1/3)).clip(upper=1.5).where(SPS.3 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "Proj_S_P_3Yr_Unv":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 3-Year SPS CAGR) / Price; growth capped at 50%/yr, 0 if SPS <= 0 3 years ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.3) ** (1/3)).clip(upper=1.5).where(SPS.3 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "Proj_S_P_5Yr_Ind":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 5-Year SPS CAGR) / Price; growth capped at 50%/yr, 0 if SPS <= 0 5 years ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.5) ** (1/5)).clip(upper=1.5).where(SPS.5 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "Proj_S_P_5Yr_Unv":{
+                "Description":"Growth-Projected Sales Yield (%): Sales per Share x (1 + 5-Year SPS CAGR) / Price; growth capped at 50%/yr, 0 if SPS <= 0 5 years ago; NaN if SPS <= 0 now",
+                "Formula":"(SPS.0 * ((SPS.0 / SPS.5) ** (1/5)).clip(upper=1.5).where(SPS.5 > 0, 1) / Price * 100).where(SPS.0 > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield",
+                "Bottom_If":"SPS.0 <= 0"
+                },
+            "S_EV_1Yr_Ind":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, current TTM",
+                "Formula":"S_EV_YLD",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_EV_1Yr_Unv":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, current TTM",
+                "Formula":"S_EV_YLD",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_EV_3Yr_Ind":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 3-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
+                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_EV_3Yr_Unv":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 3-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
+                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_EV_5Yr_Ind":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 5-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
+                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2 + S_EV_YLD.3 + S_EV_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_EV_5Yr_Unv":{
+                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 5-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
+                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2 + S_EV_YLD.3 + S_EV_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_P_3Yr_Ind":{
+                "Description":"Sales Yield (%): Sales per Share / Price, 3-Year Average of each year's TTM value; NaN if any year is missing (S_P_Ind is the 1-year version)",
+                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_P_3Yr_Unv":{
+                "Description":"Sales Yield (%): Sales per Share / Price, 3-Year Average of each year's TTM value; NaN if any year is missing (S_P_Unv is the 1-year version)",
+                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_P_5Yr_Ind":{
+                "Description":"Sales Yield (%): Sales per Share / Price, 5-Year Average of each year's TTM value; NaN if any year is missing (S_P_Ind is the 1-year version)",
+                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2 + S_P_YLD.3 + S_P_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                },
+            "S_P_5Yr_Unv":{
+                "Description":"Sales Yield (%): Sales per Share / Price, 5-Year Average of each year's TTM value; NaN if any year is missing (S_P_Unv is the 1-year version)",
+                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2 + S_P_YLD.3 + S_P_YLD.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Sales_Yield"
+                }
             },
         "Quality":{
             "ROE":{
@@ -347,126 +740,150 @@
                 "Formula":"(EARN_COMM / AVG_COMM * 100).where(AVG_COMM > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"(AVG_COMM <= 0) & (EARN_COMM <= 0)"
                 },
             "ROE_3Yr":{
                 "Description":"Return on Equity 3-Year Average",
                 "Formula":"(ROE.0 + ROE.1 + ROE.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_COMM.2 <= 0) & (EARN_COMM.2 <= 0))"
                 },
             "ROE_5Yr":{
                 "Description":"Return on Equity 5-Year Average",
                 "Formula":"(ROE.0 + ROE.1 + ROE.2 + ROE.3 + ROE.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_COMM.2 <= 0) & (EARN_COMM.2 <= 0)) | ((AVG_COMM.3 <= 0) & (EARN_COMM.3 <= 0)) | ((AVG_COMM.4 <= 0) & (EARN_COMM.4 <= 0))"
                 },
             "ROA":{
                 "Description":"Return on Assets: Net Income / Average Total Assets (%)",
                 "Formula":"(EARN / AVG_ASSETS * 100).where(AVG_ASSETS > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
                 },
             "ROA_3Yr":{
                 "Description":"Return on Assets 3-Year Average",
                 "Formula":"(ROA.0 + ROA.1 + ROA.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
                 },
             "ROA_5Yr":{
                 "Description":"Return on Assets 5-Year Average",
                 "Formula":"(ROA.0 + ROA.1 + ROA.2 + ROA.3 + ROA.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
                 },
             "ROIC":{
-                "Description":"Return on Invested Capital: NOPAT / Average Total Invested Capital (debt + equity + minority interest) (%); NaN if invested capital <= 0",
-                "Formula":"(NOPAT / AVG_TOT_INV_CAP * 100).where(AVG_TOT_INV_CAP > 0)",
+                "Description":"Return on Net Invested Capital: NOPAT / Average Net Invested Capital (debt + equity + minority interest - cash & short-term investments) (%), capped at 10,000; net invested capital <= 0 with NOPAT > 0 is set to the cap (top); both <= 0 ranks at the bottom",
+                "Formula":"ROIC",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"(AVG_NET_INV_CAP <= 0) & (NOPAT <= 0)"
                 },
             "ROIC_3Yr":{
-                "Description":"Return on Invested Capital 3-Year Average",
+                "Description":"Return on Net Invested Capital 3-Year Average (each year as in ROIC)",
                 "Formula":"(ROIC.0 + ROIC.1 + ROIC.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_NET_INV_CAP.0 <= 0) & (NOPAT.0 <= 0)) | ((AVG_NET_INV_CAP.1 <= 0) & (NOPAT.1 <= 0)) | ((AVG_NET_INV_CAP.2 <= 0) & (NOPAT.2 <= 0))"
                 },
             "ROIC_5Yr":{
-                "Description":"Return on Invested Capital 5-Year Average",
+                "Description":"Return on Net Invested Capital 5-Year Average (each year as in ROIC)",
                 "Formula":"(ROIC.0 + ROIC.1 + ROIC.2 + ROIC.3 + ROIC.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_NET_INV_CAP.0 <= 0) & (NOPAT.0 <= 0)) | ((AVG_NET_INV_CAP.1 <= 0) & (NOPAT.1 <= 0)) | ((AVG_NET_INV_CAP.2 <= 0) & (NOPAT.2 <= 0)) | ((AVG_NET_INV_CAP.3 <= 0) & (NOPAT.3 <= 0)) | ((AVG_NET_INV_CAP.4 <= 0) & (NOPAT.4 <= 0))"
                 },
             "EBITDA_MGN":{
                 "Description":"EBITDA Margin",
                 "Formula":"(EBITDA / REV * 100).where(REV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "EBITDA_MGN_3Yr":{
                 "Description":"EBITDA Margin 3-Year Average",
                 "Formula":"(EBITDA_MGN.0 + EBITDA_MGN.1 + EBITDA_MGN.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "EBITDA_MGN_5Yr":{
                 "Description":"EBITDA Margin 5-Year Average",
                 "Formula":"(EBITDA_MGN.0 + EBITDA_MGN.1 + EBITDA_MGN.2 + EBITDA_MGN.3 + EBITDA_MGN.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "CFO_MGN":{
                 "Description":"Cash Flow from Operations Margin",
                 "Formula":"(CFO / REV * 100).where(REV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "CFO_MGN_3Yr":{
                 "Description":"Cash Flow from Operations Margin 3-Year Average",
                 "Formula":"(CFO_MGN.0 + CFO_MGN.1 + CFO_MGN.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "CFO_MGN_5Yr":{
                 "Description":"Cash Flow from Operations Margin 5-Year Average",
                 "Formula":"(CFO_MGN.0 + CFO_MGN.1 + CFO_MGN.2 + CFO_MGN.3 + CFO_MGN.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "FCF_MGN":{
                 "Description":"Free Cash Flow Margin",
                 "Formula":"(FCF / REV * 100).where(REV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "FCF_MGN_3Yr":{
                 "Description":"Free Cash Flow Margin 3-Year Average",
                 "Formula":"(FCF_MGN.0 + FCF_MGN.1 + FCF_MGN.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "FCF_MGN_5Yr":{
                 "Description":"Free Cash Flow Margin 5-Year Average",
                 "Formula":"(FCF_MGN.0 + FCF_MGN.1 + FCF_MGN.2 + FCF_MGN.3 + FCF_MGN.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Margin"
                 },
             "DEBT_EQ":{
                 "Description":"Debt to Equity Ratio",
@@ -474,79 +891,219 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
-                "Bottom_If":"B_P <= 0"
+                "Family":"Leverage",
+                "Bottom_If":"EQUITY <= 0"
                 },
-            // Dropped 2026-10-11: EPS_Var_5Yr had lots of missing values
-            // (~25% of in-index Technology rows; undefined if any EPS <= 0 in the 5 years).
-            // "EPS_Var_5Yr":{
-                // "Description":"Earnings Per Share 5-Year Variability (Std Dev of YoY EPS Growth, %); NaN if any EPS <= 0 in window",
-                // "Formula":"STDV((EPS.0 / EPS.1 - 1) * 100, (EPS.1 / EPS.2 - 1) * 100, (EPS.2 / EPS.3 - 1) * 100, (EPS.3 / EPS.4 - 1) * 100, (EPS.4 / EPS.5 - 1) * 100).where(MIN(EPS.0, EPS.1, EPS.2, EPS.3, EPS.4, EPS.5) > 0)",
-                // "Rounding":"3",
-                // "Standardize":"Universe",
-                // "Direction":"Lower"
-                // },
             "Payout_YLD":{
                 "Description":"Common Stock Payout Yield",
                 "Formula":"PAYOUT_YLD",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout"
                 },
             "Payout_YLD_3Yr":{
                 "Description":"Common Stock Payout Yield 3-Year Average",
                 "Formula":"(PAYOUT_YLD.0 + PAYOUT_YLD.1 + PAYOUT_YLD.2) / 3",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout"
                 },
             "Payout_YLD_5Yr":{
                 "Description":"Common Stock Payout Yield 5-Year Average",
                 "Formula":"(PAYOUT_YLD.0 + PAYOUT_YLD.1 + PAYOUT_YLD.2 + PAYOUT_YLD.3 + PAYOUT_YLD.4) / 5",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout"
                 },
             "Payout_Ratio":{
                 "Description":"Common Stock Payout Ratio",
                 "Formula":"PAY_RATIO",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"(EARN_COMM <= 0) & (COMM_PAYOUT <= 0)"
                 },
             "Payout_Ratio_3Yr":{
                 "Description":"Common Stock Payout Ratio over 3 Years: 3-Year Dividends + Net Buybacks / 3-Year Earnings to Common (cash-weighted); NaN if 3-year earnings <= 0",
                 "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) / (EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2) * 100).where((EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2) > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) <= 0)"
                 },
             "Payout_Ratio_5Yr":{
                 "Description":"Common Stock Payout Ratio over 5 Years: 5-Year Dividends + Net Buybacks / 5-Year Earnings to Common (cash-weighted); NaN if 5-year earnings <= 0",
                 "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) / (EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2 + EARN_COMM.3 + EARN_COMM.4) * 100).where((EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2 + EARN_COMM.3 + EARN_COMM.4) > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((EARN_COMM.0 + EARN_COMM.1 + EARN_COMM.2 + EARN_COMM.3 + EARN_COMM.4) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) <= 0)"
                 },
             "FCF_Payout_Ratio":{
                 "Description":"Free Cash Flow Payout Ratio",
                 "Formula":"(COMM_PAYOUT / FCF * 100).where(FCF > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"(FCF <= 0) & (COMM_PAYOUT <= 0)"
                 },
             "FCF_Payout_Ratio_3Yr":{
                 "Description":"Free Cash Flow Payout Ratio over 3 Years: 3-Year Dividends + Net Buybacks / 3-Year Free Cash Flow (cash-weighted); NaN if 3-year FCF <= 0",
                 "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) / (FCF.0 + FCF.1 + FCF.2) * 100).where((FCF.0 + FCF.1 + FCF.2) > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((FCF.0 + FCF.1 + FCF.2) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) <= 0)"
                 },
             "FCF_Payout_Ratio_5Yr":{
                 "Description":"Free Cash Flow Payout Ratio over 5 Years: 5-Year Dividends + Net Buybacks / 5-Year Free Cash Flow (cash-weighted); NaN if 5-year FCF <= 0",
                 "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) / (FCF.0 + FCF.1 + FCF.2 + FCF.3 + FCF.4) * 100).where((FCF.0 + FCF.1 + FCF.2 + FCF.3 + FCF.4) > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((FCF.0 + FCF.1 + FCF.2 + FCF.3 + FCF.4) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) <= 0)"
+                },
+            "CFO_Payout_Ratio":{
+                "Description":"Operating Cash Flow Payout Ratio",
+                "Formula":"(COMM_PAYOUT / CFO * 100).where(CFO > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"(CFO <= 0) & (COMM_PAYOUT <= 0)"
+                },
+            "CFO_Payout_Ratio_3Yr":{
+                "Description":"Operating Cash Flow Payout Ratio over 3 Years: 3-Year Dividends + Net Buybacks / 3-Year Operating Cash Flow (cash-weighted); NaN if 3-year CFO <= 0",
+                "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) / (CFO.0 + CFO.1 + CFO.2) * 100).where((CFO.0 + CFO.1 + CFO.2) > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((CFO.0 + CFO.1 + CFO.2) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2) <= 0)"
+                },
+            "CFO_Payout_Ratio_5Yr":{
+                "Description":"Operating Cash Flow Payout Ratio over 5 Years: 5-Year Dividends + Net Buybacks / 5-Year Operating Cash Flow (cash-weighted); NaN if 5-year CFO <= 0",
+                "Formula":"((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) / (CFO.0 + CFO.1 + CFO.2 + CFO.3 + CFO.4) * 100).where((CFO.0 + CFO.1 + CFO.2 + CFO.3 + CFO.4) > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Payout",
+                "Bottom_If":"((CFO.0 + CFO.1 + CFO.2 + CFO.3 + CFO.4) <= 0) & ((COMM_PAYOUT.0 + COMM_PAYOUT.1 + COMM_PAYOUT.2 + COMM_PAYOUT.3 + COMM_PAYOUT.4) <= 0)"
+                },
+            "Dilution_3Yr":{
+                "Description":"Share Dilution 3-Year Annualized: Annualized % Change in Period-End Diluted Shares over 3 Years (split-adjusted; includes issuance for SBC, offerings and acquisitions, net of buybacks); lower is better",
+                "Formula":"(((SHARES_END.0 / SHARES_END.3) ** (1/3) - 1) * 100).where((SHARES_END.0 > 0) & (SHARES_END.3 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Lower",
+                "Family":"Dilution"
+                },
+            "Dilution_5Yr":{
+                "Description":"Share Dilution 5-Year Annualized: Annualized % Change in Period-End Diluted Shares over 5 Years (split-adjusted; includes issuance for SBC, offerings and acquisitions, net of buybacks); lower is better",
+                "Formula":"(((SHARES_END.0 / SHARES_END.5) ** (1/5) - 1) * 100).where((SHARES_END.0 > 0) & (SHARES_END.5 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Lower",
+                "Family":"Dilution"
+                },
+            "Accruals_1Yr":{
+                "Description":"SBC-Adjusted Accruals (%): (Net Income - (CFO - Stock-Based Compensation)) / Average Total Assets, current TTM; lower = earnings better backed by cash",
+                "Formula":"ACCRUALS",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Lower",
+                "Family":"Accruals"
+                },
+            "Accruals_3Yr":{
+                "Description":"SBC-Adjusted Accruals (%): (Net Income - (CFO - Stock-Based Compensation)) / Average Total Assets, 3-Year Average of each year's TTM value; NaN if any year is missing; lower = earnings better backed by cash",
+                "Formula":"(ACCRUALS.0 + ACCRUALS.1 + ACCRUALS.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Lower",
+                "Family":"Accruals"
+                },
+            "Accruals_5Yr":{
+                "Description":"SBC-Adjusted Accruals (%): (Net Income - (CFO - Stock-Based Compensation)) / Average Total Assets, 5-Year Average of each year's TTM value; NaN if any year is missing; lower = earnings better backed by cash",
+                "Formula":"(ACCRUALS.0 + ACCRUALS.1 + ACCRUALS.2 + ACCRUALS.3 + ACCRUALS.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Lower",
+                "Family":"Accruals"
+                },
+            "GP_Assets_1Yr":{
+                "Description":"Gross Profitability (%): Gross Profit / Average Total Assets, current TTM",
+                "Formula":"GP_ASSETS",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
+                },
+            "GP_Assets_3Yr":{
+                "Description":"Gross Profitability (%): Gross Profit / Average Total Assets, 3-Year Average of each year's TTM value; NaN if any year is missing",
+                "Formula":"(GP_ASSETS.0 + GP_ASSETS.1 + GP_ASSETS.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
+                },
+            "GP_Assets_5Yr":{
+                "Description":"Gross Profitability (%): Gross Profit / Average Total Assets, 5-Year Average of each year's TTM value; NaN if any year is missing",
+                "Formula":"(GP_ASSETS.0 + GP_ASSETS.1 + GP_ASSETS.2 + GP_ASSETS.3 + GP_ASSETS.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital"
+                }
+            },
+        "Sentiment":{
+            "EPS_Surprise_1Q":{
+                "Description":"EPS Surprise (% of price): (actual - consensus EPS) of the latest earnings report announced on or before the forward-return start, / Price x 100; NaN if that report is over 135 days old or its actual and estimate are on mismatched bases",
+                "Formula":"EPS_SURP_R0 / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"EPS_Surprise"
+                },
+            "EPS_Surprise_4Q":{
+                "Description":"EPS Surprise, Last 4 Reports (% of price): average (actual - consensus EPS) of the latest four reports / Price x 100; NaN if any of the four is missing",
+                "Formula":"(EPS_SURP_R0 + EPS_SURP_R1 + EPS_SURP_R2 + EPS_SURP_R3) / 4 / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"EPS_Surprise"
+                },
+            "Net_Upgrades_3M":{
+                "Description":"Net Analyst Upgrades, 3 Months: (upgrades - downgrades) in the 3 months before the forward-return start / number of firms with any rating action on the stock in the prior 12 months; NaN if none (FMP grades data starts 2012)",
+                "Formula":"NET_UPG_3M",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Analyst_Revisions"
+                },
+            "Net_Upgrades_6M":{
+                "Description":"Net Analyst Upgrades, 6 Months: (upgrades - downgrades) in the 6 months before the forward-return start / number of firms with any rating action on the stock in the prior 12 months; NaN if none (FMP grades data starts 2012)",
+                "Formula":"NET_UPG_6M",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Analyst_Revisions"
+                },
+            "Net_Upgrades_12M":{
+                "Description":"Net Analyst Upgrades, 12 Months: (upgrades - downgrades) in the 12 months before the forward-return start / number of firms with any rating action on the stock in the prior 12 months; NaN if none (FMP grades data starts 2012)",
+                "Formula":"NET_UPG_12M",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Analyst_Revisions"
                 }
             },
         "Momentum":{
@@ -555,63 +1112,48 @@
                 "Formula":"(Price - Price_1M_Ago) / Price_1M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Lower",
+                "Family":"ST_Momentum"
                 },
             "3M_Return":{
                 "Description":"3-Month Price Return to the Forward-Return Start (Calendar Quarter-End)",
                 "Formula":"(Price - Price_3M_Ago) / Price_3M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Lower",
+                "Family":"ST_Momentum"
                 },
             "6M_Return":{
                 "Description":"6-Month Price Return",
                 "Formula":"(Price - Price_6M_Ago) / Price_6M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Lower",
+                "Family":"ST_Momentum"
                 },
             "12M_Return":{
                 "Description":"12-Month Price Return",
                 "Formula":"(Price - Price_12M_Ago) / Price_12M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"LT_Momentum"
                 },
             "24M_Return":{
                 "Description":"24-Month Price Return",
                 "Formula":"(Price - Price_24M_Ago) / Price_24M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"LT_Momentum"
                 },
-            "SP_12M_Return.D":{
-                "Description":"SP500 12-Month Price Return",
-                "Formula":"(SP_Price - SP_12M_Ago) / SP_12M_Ago * 100",
-                "Rounding":"3",
-                "Standardize":"None",
-                "Direction":"None"
-                },
-            "12M_Excess_Return":{
-                "Description":"12-Month Excess Price Return",
-                "Formula":"EXCESS_RET_12M",
+            "12M_1M_Return":{
+                "Description":"12-1 Month Momentum (%): Price Return from 12 Months Ago to 1 Month Ago (skips the latest month, which tends to reverse)",
+                "Formula":"(Price_1M_Ago - Price_12M_Ago) / Price_12M_Ago * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
-                "Direction":"Higher"
-                },
-            "12M_Excess_Return_3Yr":{
-                "Description":"12-Month Excess Price Return 3-Year Average",
-                "Formula":"(EXCESS_RET_12M.0 + EXCESS_RET_12M.1 + EXCESS_RET_12M.2) / 3",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher"
-                },
-            "12M_Excess_Return_5Yr":{
-                "Description":"12-Month Excess Price Return 5-Year Average",
-                "Formula":"(EXCESS_RET_12M.0 + EXCESS_RET_12M.1 + EXCESS_RET_12M.2 + EXCESS_RET_12M.3 + EXCESS_RET_12M.4) / 5",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher"
+                "Direction":"Higher",
+                "Family":"LT_Momentum"
                 }
             },
         "Forward":{
@@ -758,6 +1300,27 @@
             "API":"None",
             "Formula":"FCF / SHARES",
             "Rounding":"3"
+        },
+        "SBC":{
+            "Description":"Stock-Based Compensation",
+            "Source":"CF",
+            "API":"stockBasedCompensation",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "FCF_SBC_PS":{
+            "Description":"Free Cash Flow less Stock-Based Compensation per Share",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(FCF - SBC) / SHARES",
+            "Rounding":"3"
+        },
+        "GROSS_PROFIT":{
+            "Description":"Gross Profit",
+            "Source":"IS",
+            "API":"grossProfit",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
         },
         "EARN":{
             "Description":"Earnings",
@@ -920,11 +1483,18 @@
             "Formula":"Price * SHARES_END",
             "Rounding":"None"
         },
-        "NET_DEBT":{
-            "Description":"Total Debt less Cash & Cash Equivalents",
+        "CASH_STI":{
+            "Description":"Cash, Cash Equivalents & Short-Term Investments (marketable securities)",
             "Source":"BS",
-            "API":"netDebt",
+            "API":"cashAndShortTermInvestments",
             "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "NET_DEBT":{
+            "Description":"Total Debt less Cash, Cash Equivalents & Short-Term Investments (textbook EV netting; FMP's netDebt nets cash & equivalents only); long-term investments not netted",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"TOT_DEBT - CASH_STI",
             "Rounding":"None"
         },
         "TOT_DEBT":{
@@ -1032,11 +1602,25 @@
             "Formula":"(TOT_INV_CAP.0 + TOT_INV_CAP.1) / 2",
             "Rounding":"None"
         },
-        "ROIC":{
-            "Description":"Return on Invested Capital",
+        "NET_INV_CAP":{
+            "Description":"Net Invested Capital: Debt + Equity + Minority Interest less Cash, Cash Equivalents & Short-Term Investments",
             "Source":"Formula",
             "API":"None",
-            "Formula":"(NOPAT / AVG_TOT_INV_CAP * 100).where(AVG_TOT_INV_CAP > 0)",
+            "Formula":"TOT_DEBT + EQUITY + MINORITY_INT - CASH_STI",
+            "Rounding":"None"
+        },
+        "AVG_NET_INV_CAP":{
+            "Description":"Average Net Invested Capital (current and year-ago)",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(NET_INV_CAP.0 + NET_INV_CAP.1) / 2",
+            "Rounding":"None"
+        },
+        "ROIC":{
+            "Description":"Return on Net Invested Capital (%), capped at 10,000; set to the cap when net invested capital <= 0 but NOPAT > 0 (more cash than capital, ranks at the top); NaN when both <= 0",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(NOPAT / AVG_NET_INV_CAP * 100).where(AVG_NET_INV_CAP > 0, (NOPAT * 0 + 10000).where(NOPAT > 0)).clip(upper=10000)",
             "Rounding":"3"
         },
         "Price":{
@@ -1257,6 +1841,115 @@
             "Source":"Formula",
             "API":"None",
             "Formula":"((SPY_ADJ_QE21 / SPY_ADJ_QE1) ** (1/5) - 1) * 100",
+            "Rounding":"None"
+        },
+        "FCF_SBC_YLD":{
+            "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - SBC) per Share / Price",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"FCF_SBC_PS / Price * 100",
+            "Rounding":"3"
+        },
+        "GP_EV_YLD":{
+            "Description":"Gross Profit Yield on Enterprise Value (%); NaN if EV <= 0",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(GROSS_PROFIT / EV * 100).where(EV > 0)",
+            "Rounding":"3"
+        },
+        "RD":{
+            "Description":"Research & Development Expense",
+            "Source":"IS",
+            "API":"researchAndDevelopmentExpenses",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "ACCRUALS":{
+            "Description":"SBC-Adjusted Accruals (%): (Net Income - (CFO - Stock-Based Compensation)) / Average Total Assets",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"((EARN - (CFO - SBC)) / AVG_ASSETS * 100).where(AVG_ASSETS > 0)",
+            "Rounding":"3"
+        },
+        "GP_ASSETS":{
+            "Description":"Gross Profitability (%): Gross Profit / Average Total Assets",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(GROSS_PROFIT / AVG_ASSETS * 100).where(AVG_ASSETS > 0)",
+            "Rounding":"3"
+        },
+        "S_EV_YLD":{
+            "Description":"Sales Yield on Enterprise Value (%); NaN if EV <= 0",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(REV / EV * 100).where(EV > 0)",
+            "Rounding":"3"
+        },
+        "S_P_YLD":{
+            "Description":"Sales Yield (%): Sales per Share / Price",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"SPS / Price * 100",
+            "Rounding":"3"
+        },
+        "RD_SALES":{
+            "Description":"R&D Intensity (%): R&D Expense / Revenue (0 when no R&D is reported)",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(RD / REV * 100).where(REV > 0)",
+            "Rounding":"3"
+        },
+        "EPS_SURP_R0":{
+            "Description":"EPS Surprise (actual - consensus estimate, per share) of the latest earnings report announced on or before the forward-return start; NaN for reports with mismatched GAAP/adjusted or split bases",
+            "Source":"EarningsSurprise",
+            "API":"EPS_SURPRISE",
+            "ReportsBack":"0",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "EPS_SURP_R1":{
+            "Description":"EPS Surprise (actual - consensus estimate, per share) of the 2nd-latest earnings report announced on or before the forward-return start; NaN for reports with mismatched GAAP/adjusted or split bases",
+            "Source":"EarningsSurprise",
+            "API":"EPS_SURPRISE",
+            "ReportsBack":"1",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "EPS_SURP_R2":{
+            "Description":"EPS Surprise (actual - consensus estimate, per share) of the 3rd-latest earnings report announced on or before the forward-return start; NaN for reports with mismatched GAAP/adjusted or split bases",
+            "Source":"EarningsSurprise",
+            "API":"EPS_SURPRISE",
+            "ReportsBack":"2",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "EPS_SURP_R3":{
+            "Description":"EPS Surprise (actual - consensus estimate, per share) of the 4th-latest earnings report announced on or before the forward-return start; NaN for reports with mismatched GAAP/adjusted or split bases",
+            "Source":"EarningsSurprise",
+            "API":"EPS_SURPRISE",
+            "ReportsBack":"3",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "NET_UPG_3M":{
+            "Description":"Net Analyst Upgrades over the 3 months before the forward-return start: (upgrades - downgrades) / number of firms with any rating action in the prior 12 months",
+            "Source":"AnalystGrades",
+            "API":"3",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "NET_UPG_6M":{
+            "Description":"Net Analyst Upgrades over the 6 months before the forward-return start: (upgrades - downgrades) / number of firms with any rating action in the prior 12 months",
+            "Source":"AnalystGrades",
+            "API":"6",
+            "Formula":"None",
+            "Rounding":"None"
+        },
+        "NET_UPG_12M":{
+            "Description":"Net Analyst Upgrades over the 12 months before the forward-return start: (upgrades - downgrades) / number of firms with any rating action in the prior 12 months",
+            "Source":"AnalystGrades",
+            "API":"12",
+            "Formula":"None",
             "Rounding":"None"
         }
     }

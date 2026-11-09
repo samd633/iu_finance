@@ -27,9 +27,15 @@ Each predictor's "Direction" in metrics.JSON says which end is better:
 the best.
 
 Missing ranks are filled by fill_missing(): the bottom bucket where the
-metric's optional "Bottom_If" condition (a pandas expression over panel
-columns, e.g. "E_P <= 0" = currently loss-making) holds, the middle bucket
-otherwise.
+metric's optional "Bottom_If" condition holds, the middle bucket otherwise
+(so missing data always goes to the middle). "Bottom_If" is written in the
+same field syntax as "Formula", lags included (e.g. "EPS.0 <= 0" = currently
+loss-making), and evaluated when the panel is built: fmp_call stores it as a
+0/1 "<metric>.B" column, 0 where the condition can't be evaluated.
+
+Each ranked predictor also has a "Family" (see family_map()): metrics that
+measure the same thing share one, and model searches use at most one metric
+per family.
 """
 import numpy as np
 import pandas as pd
@@ -148,6 +154,26 @@ class PanelPrep:
         return rules
 
     @staticmethod
+    def family_map(metrics_file: str = METRICS_FILE) -> dict[str, str]:
+        """{ranked metric: "Family"} from metrics.JSON. A family groups metrics
+        that measure the same thing (e.g. ROE, ROA, ROIC and their multi-year
+        averages); model searches allow at most one metric per family.
+
+        Raises if a ranked metric (Standardize not "None") has no Family, or an
+        unranked one sets one.
+        """
+        metrics = {name: cfg for group in load_metrics_cfg(metrics_file)["Metrics"].values()
+                   for name, cfg in group.items()}
+        standardize = PanelPrep.standardize_map(metrics_file)
+        families = {n: cfg.get("Family") for n, cfg in metrics.items() if standardize[n] != "None"}
+        missing = [n for n, f in families.items() if not isinstance(f, str) or not f]
+        unranked = [n for n, cfg in metrics.items() if standardize[n] == "None" and "Family" in cfg]
+        if missing or unranked:
+            raise ValueError(f"metrics.JSON Family settings: ranked metrics without one {missing}; "
+                             f"unranked metrics with one {unranked}")
+        return families
+
+    @staticmethod
     def _metric_settings(key: str, options: tuple[str, ...], metrics_file: str) -> dict[str, str]:
         """{metric column: value of `key`} from metrics.JSON.
 
@@ -174,9 +200,14 @@ class PanelPrep:
         without the excluded ones, up to end_period."""
         panel = pd.read_csv(self.panel_file)
         settings = self.standardize_map()
-        unknown = [c for c in panel.columns if c not in settings and c not in META_COLUMNS]
+        self.family_map()  # validates every ranked metric has a Family
+        flags = {f"{m}.B" for m in self.bottom_if_map()}
+        unknown = [c for c in panel.columns if c not in settings and c not in META_COLUMNS and c not in flags]
         if unknown:
             raise ValueError(f"Panel columns not defined in {METRICS_FILE} (rebuild the panel?): {unknown}")
+        absent = sorted(flags - set(panel.columns))
+        if absent:
+            raise ValueError(f"Bottom_If flags missing from {self.panel_file} (rebuild the panel): {absent}")
         moved = panel["Ticker"].isin(SECTOR_OVERRIDES)
         panel.loc[moved, ["Sector.D", "Industry.D"]] = [SECTOR_OVERRIDES[t] for t in panel.loc[moved, "Ticker"]]
         excluded = panel["Sector.D"].isin(self.exclude_sectors) | panel["Ticker"].isin(EXCLUDED_TICKERS)
@@ -260,8 +291,9 @@ class PanelPrep:
 
     def fill_missing(self, panel: pd.DataFrame) -> pd.DataFrame:
         """Fill missing predictor ranks ("<metric>.R"): bottom bucket
-        (n_buckets) where the metric's "Bottom_If" condition holds on that
-        row, middle bucket ((n_buckets + 1) / 2, i.e. 3 of 5) otherwise.
+        (n_buckets) where the metric's "Bottom_If" flag ("<metric>.B", built
+        with the panel) is 1 on that row, middle bucket ((n_buckets + 1) / 2,
+        i.e. 3 of 5) otherwise, including all missing data.
 
         Adds a "<metric>.F" flag per ranked metric: 1 where the rank was
         filled, 0 where it is the metric's actual bucket. Raw metric columns
@@ -276,7 +308,7 @@ class PanelPrep:
             if name not in out:
                 continue
             missing = out[name].isna()
-            bottom = out.eval(rules[col]).fillna(False).astype(bool) if col in rules else False
+            bottom = out[f"{col}.B"].eq(1) if col in rules else False
             out.loc[missing & bottom, name] = self.n_buckets
             out.loc[missing & ~bottom, name] = middle
             flags[f"{col}.F"] = missing.astype(int)
