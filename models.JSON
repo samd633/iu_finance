@@ -10,7 +10,7 @@
             },
             "Var2":{
                 "Name":"RD_Sales_1Yr_Unv",
-                "Category":"Growth",
+                "Category":"Quality",
                 "Family":"RD_Intensity",
                 "Weight":1.0,
                 "Reversed":false
@@ -33,7 +33,7 @@
             },
             "Var2":{
                 "Name":"RD_Sales_5Yr_Unv",
-                "Category":"Growth",
+                "Category":"Quality",
                 "Family":"RD_Intensity",
                 "Weight":1.0,
                 "Reversed":false
@@ -63,7 +63,7 @@
             },
             "Var2":{
                 "Name":"RD_Sales_1Yr_Unv",
-                "Category":"Growth",
+                "Category":"Quality",
                 "Family":"RD_Intensity",
                 "Weight":1.0,
                 "Reversed":false
@@ -86,7 +86,7 @@
             },
             "Var2":{
                 "Name":"RD_Sales_1Yr_Unv",
-                "Category":"Growth",
+                "Category":"Quality",
                 "Family":"RD_Intensity",
                 "Weight":1.0,
                 "Reversed":false

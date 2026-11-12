@@ -251,54 +251,6 @@
                 "Direction":"Higher",
                 "Family":"Payout_Growth",
                 "Bottom_If":"COMM_PAYOUT_PS.0 <= 0"
-                },
-            "RD_Sales_1Yr_Ind":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
-                "Formula":"RD_SALES",
-                "Rounding":"3",
-                "Standardize":"Industry_Group",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
-                },
-            "RD_Sales_1Yr_Unv":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
-                "Formula":"RD_SALES",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
-                },
-            "RD_Sales_3Yr_Ind":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
-                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
-                "Rounding":"3",
-                "Standardize":"Industry_Group",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
-                },
-            "RD_Sales_3Yr_Unv":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
-                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
-                },
-            "RD_Sales_5Yr_Ind":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
-                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
-                "Rounding":"3",
-                "Standardize":"Industry_Group",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
-                },
-            "RD_Sales_5Yr_Unv":{
-                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
-                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
-                "Rounding":"3",
-                "Standardize":"Universe",
-                "Direction":"Higher",
-                "Family":"RD_Intensity"
                 }
             },
         "Value":{
@@ -1086,6 +1038,54 @@
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Return_on_Capital"
+                },
+            "RD_Sales_1Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
+                "Formula":"RD_SALES",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_1Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, current TTM; 0 when no R&D is reported",
+                "Formula":"RD_SALES",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_3Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_3Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 3-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_5Yr_Ind":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
+                },
+            "RD_Sales_5Yr_Unv":{
+                "Description":"R&D Intensity (%): R&D Expense / Revenue, 5-Year Average of each year's TTM value; NaN if any year is missing; 0 when no R&D is reported",
+                "Formula":"(RD_SALES.0 + RD_SALES.1 + RD_SALES.2 + RD_SALES.3 + RD_SALES.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"RD_Intensity"
                 }
             },
         "Sentiment":{
