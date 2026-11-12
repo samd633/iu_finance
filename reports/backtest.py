@@ -1,5 +1,5 @@
 """
-Annual-rebalance backtest of each sector's top-choice model (combo_ic.CHOSEN_BY_SECTOR).
+Annual-rebalance backtest of each sector's candidate models (models.JSON).
 
 Each year the in-index companies are ranked on their Q4 data and held from the end
 of Q1 (31 March) for one year, the same window as the panel's Fwd_Return_1Yr for a
@@ -9,9 +9,9 @@ Q4 row. Portfolios, all total returns:
   - Sector: every company in the year's universe, equal weight and market-cap weight.
   - S&P 500: SPY over the same window.
 
-Scores are built as in combo_ic (mean Quality bucket + mean Growth bucket, quintiles,
-1 = best). Quintile scores tie often, so ties are broken by the same model on
-percentile ranks (PanelPrep with 100 buckets).
+Scores are each model's weighted average bucket (models_cfg.score: quintiles, 1 = best).
+Quintile scores tie often, so ties are broken by the same model on percentile ranks
+(PanelPrep with 100 buckets).
 
 Universe: in-index companies whose Q4 report was filed by the start date (the panel
 leaves the forward return blank otherwise). A blank return is checked against the
@@ -27,7 +27,8 @@ in-sample illustration of the model, not an out-of-sample test.
 Run from the project root:
     python reports/backtest.py
 Writes reports/<sector>_backtest_<last start year>/ for every sector in
-CHOSEN_BY_SECTOR (git-ignored, like the other report CSVs).
+models.JSON, one row set per model (column "model"; git-ignored, like the other
+report CSVs).
 """
 import sys
 from pathlib import Path
@@ -39,29 +40,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import CHOSEN_BY_SECTOR  # noqa: E402
 from fmp_call import _fetch_daily_prices  # noqa: E402
+from models_cfg import Model, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
 FIRST_PERIOD = "2011Q4"
 N_HOLD = 10
-ROLE = "Top choice"
 RETURN = "Fwd_Return_1Yr.Y"
 EXCESS = "Fwd_Excess_Return_1Yr.Y"
 STALE_DAYS = 7          # a close more than this many days before a date doesn't count as on it
 _prices: dict[str, pd.Series] = {}
-
-
-def score(d: pd.DataFrame, model: str, n_buckets: int) -> pd.Series:
-    """Model score per row: mean Quality bucket + mean Growth bucket (lower = better)."""
-    def bucket(m: str) -> pd.Series:
-        b = d[f"{m.lstrip('~')}.R"]
-        if m.startswith("~"):  # flip actual ranks only, as combo_ic does
-            b = b.where(d[f"{m.lstrip('~')}.F"].eq(1), n_buckets + 1 - b)
-        return b
-    quality, growth = ([m.strip() for m in side.split("+")] for side in model.split("|"))
-    return (pd.concat([bucket(m) for m in quality], axis=1).mean(axis=1)
-            + pd.concat([bucket(m) for m in growth], axis=1).mean(axis=1))
 
 
 def close_on(px: pd.Series, date: pd.Timestamp) -> float | None:
@@ -88,9 +76,15 @@ def resolve_missing(ticker: str, start: pd.Timestamp, end: pd.Timestamp) -> tupl
     return f"stopped trading {held.index[-1]:%Y-%m-%d}", (held.iloc[-1] / p0 - 1) * 100
 
 
-def run_sector(sector: str, model: str):
-    d5 = PanelPrep(sectors=[sector], target=None).prepare()
-    d100 = PanelPrep(sectors=[sector], target=None, n_buckets=100).prepare()
+def load_sector(sector: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The sector's panel in quintiles (as tested) and in percentiles (for tie-breaks)."""
+    return (PanelPrep(sectors=[sector], target=None).prepare(),
+            PanelPrep(sectors=[sector], target=None, n_buckets=100).prepare())
+
+
+def run_sector(sector: str, model: Model, panels: tuple[pd.DataFrame, pd.DataFrame] | None = None):
+    d5, d100 = panels or load_sector(sector)
+    d5 = d5.copy()
     d5["score"], d5["score_pct"] = score(d5, model, 5), score(d100, model, 100).reindex(d5.index)
     periods = d5.index.get_level_values("Period")
     annual, holdings, missing = [], [], []
@@ -142,21 +136,25 @@ def summarize(annual: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def main() -> None:
-    for sector, chosen in CHOSEN_BY_SECTOR.items():
-        annual, holdings, missing = run_sector(sector, chosen[ROLE])
-        summary, growth = summarize(annual)
+    for sector, models in load_models().items():
+        panels = load_sector(sector)
+        out = {k: [] for k in ("annual", "holdings", "summary", "growth")}
+        for name, model in models.items():
+            annual, holdings, missing = run_sector(sector, model, panels)
+            summary, growth = summarize(annual)
+            for k, df in zip(out, (annual, holdings, summary, growth)):
+                out[k].append(df.assign(model=name)[["model", *df.columns]])
+            print(f"\n{sector} {name}: {label(model)} ({annual['window'].iloc[0]} to {annual['window'].iloc[-1]})")
+            print(summary[["series", "end_value", "cagr", "stdev_annual", "worst_year", "max_drawdown",
+                           "years_beat_sector_ew", "years_beat_sp500"]].round(1).to_string(index=False))
+        # The universe and its missing returns don't depend on the model, so the last run's list stands for all.
+        print("missing returns:", missing["reason"].str.split().str[0].value_counts().to_dict() if len(missing) else {})
         slug = sector.lower().replace(" ", "_")
         dest = Path(__file__).resolve().parent / f"{slug}_backtest_{annual['start'].iloc[-1].year}"
         dest.mkdir(exist_ok=True)
-        annual.round(3).to_csv(dest / "backtest_annual.csv", index=False)
-        holdings.round(3).to_csv(dest / "backtest_holdings.csv", index=False)
+        for k, frames in out.items():
+            pd.concat(frames).round(3).to_csv(dest / f"backtest_{k}.csv", index=False)
         missing.round(3).to_csv(dest / "backtest_missing.csv", index=False)
-        summary.round(3).to_csv(dest / "backtest_summary.csv", index=False)
-        growth.round(3).to_csv(dest / "backtest_growth.csv", index=False)
-        print(f"\n{sector}: {chosen[ROLE]} ({annual['window'].iloc[0]} to {annual['window'].iloc[-1]})")
-        print(summary[["series", "end_value", "cagr", "stdev_annual", "worst_year", "max_drawdown",
-                       "years_beat_sector_ew", "years_beat_sp500"]].round(1).to_string(index=False))
-        print("missing returns:", missing["reason"].str.split().str[0].value_counts().to_dict() if len(missing) else {})
 
 
 if __name__ == "__main__":

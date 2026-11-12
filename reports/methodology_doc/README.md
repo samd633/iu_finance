@@ -22,17 +22,17 @@ python reports/methodology_doc/make_doc.py
 ```
 
 For another sector, set `REPORT_SECTOR` for every step (bash:
-`REPORT_SECTOR=Healthcare python ...`; quote a name with a space, `REPORT_SECTOR="Consumer Cyclical"`). Section 12 covers each chosen model
-whose add-on test has been run (`ADDON_BASE_ROLE="Second choice"` for the
-second choice).
+`REPORT_SECTOR=Healthcare python ...`; quote a name with a space, `REPORT_SECTOR="Consumer Cyclical"`). Section 11 lists the sector's models
+in `models.JSON` (run `reports/model_ic.py` first) and Section 12 their add-on
+tests (`reports/addon_ic.py`, which tests every model).
 
 This writes `reports/<Sector>_Combo_Model_Methodology.docx`. Options:
 `--notes FILE` (default `notes/<sector>.json`) and `--out FILE`.
 
 ## For another sector or industry group
 
-1. In `reports/combo_ic.py`, set `SECTORS` (and `END_PERIOD`, windows or
-   `CHOSEN` as needed) and run it.
+1. In `reports/combo_ic.py`, set `SECTORS` (and `END_PERIOD` or windows as
+   needed) and run it; record the chosen models in `models.JSON`.
 2. Copy `notes/technology.json` to `notes/<sector>.json` and rewrite it for the
    new results. Every key is optional; a section is left out when its key is
    missing:

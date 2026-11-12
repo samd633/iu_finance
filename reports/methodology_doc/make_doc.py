@@ -3,7 +3,7 @@ Methodology Word document for a combo_ic.py run: how the models are built,
 trained, tested and selected, with the run's results.
 
 Reads the settings in reports/combo_ic.py (SECTORS, END_PERIOD, windows,
-selection rules, CHOSEN), the run's CSV outputs, the prepared panel, and a
+selection rules), the chosen models (models.JSON, reported by model_ic.py), the run's CSV outputs, the prepared panel, and a
 notes file of sector-specific prose (coverage caveats, why the chosen models
 were picked, development log; see notes/technology.json). Then runs
 build_doc.js (Node, `docx` package) to write the .docx.
@@ -125,15 +125,27 @@ def main() -> None:
                   t=float(factor.loc[name, "nw_t"]) if name in factor.index else None)
              for group in ("Value", "Momentum") for name, m in cfg.get(group, {}).items() if m["Standardize"] != "None"]
 
-    # Add-on test (reports/addon_ic.py), for each chosen model it has been run on.
+    # Chosen models (models.JSON) as reported by reports/model_ic.py, and their add-on tests
+    # (reports/addon_ic.py), where those have been run.
+    model_dir = ROOT / "reports" / f"{slug.lower()}_model_ic_{combo_ic.END_PERIOD}"
+    chosen = []
+    if (model_dir / "model_summary.csv").exists():
+        mm = pd.read_csv(model_dir / "model_metrics.csv")
+        for r in pd.read_csv(model_dir / "model_summary.csv").replace({np.nan: None}).to_dict("records"):
+            parts = mm[mm["model"] == r["model"]]
+            def side(g):
+                return " + ".join(("~" if x.reversed == "Yes" else "") + x.metric + ("" if x.weight == 1 else f" (x{x.weight:g})")
+                                  for x in g.itertuples()) or "—"
+            chosen.append(dict(r, role=f"Model {r['model']}", quality=side(parts[parts["category"] == "Quality"]),
+                               growth=side(parts[parts["category"] != "Quality"]), full_t_adj=None, full_rank_size=None))
     addons = []
-    for role in combo_ic.CHOSEN:
-        suffix = "" if role == "Top choice" else "_" + role.lower().replace(" ", "_")
-        addon_dir = ROOT / "reports" / f"{slug.lower()}_addon_ic_{combo_ic.END_PERIOD}{suffix}"
-        if (addon_dir / "addon_summary.csv").exists():
-            addons.append(dict(role=role, base=pd.read_csv(addon_dir / "addon_base.csv").iloc[0].to_dict(),
-                               top=pd.read_csv(addon_dir / "addon_summary.csv").head(10).replace({np.nan: None}).to_dict("records"),
-                               wf=pd.read_csv(addon_dir / "addon_wf_summary.csv").iloc[0].to_dict()))
+    addon_dir = ROOT / "reports" / f"{slug.lower()}_addon_ic_{combo_ic.END_PERIOD}"
+    if (addon_dir / "addon_summary.csv").exists() and "model" in pd.read_csv(addon_dir / "addon_base.csv").columns:
+        summ, base, wf = (pd.read_csv(addon_dir / f) for f in ("addon_summary.csv", "addon_base.csv", "addon_wf_summary.csv"))
+        for m in base["model"]:
+            addons.append(dict(role=f"Model {m}", base=base[base["model"] == m].iloc[0].to_dict() | {"model": base[base["model"] == m].iloc[0]["metrics"]},
+                               top=summ[summ["model"] == m].head(10).replace({np.nan: None}).to_dict("records"),
+                               wf=wf[wf["model"] == m].iloc[0].to_dict()))
 
     def rows(name):
         return pd.read_csv(out_dir / name).replace({np.nan: None}).to_dict("records")
@@ -145,7 +157,7 @@ def main() -> None:
         stats=stats, metrics=metrics, reversed=reversed_, audit=audit.value_counts().to_dict(),
         other_metrics=other, addons=addons,
         results=dict(window=pd.read_csv(out_dir / "window.csv").iloc[0].to_dict(), sizes=rows("size_summary.csv"),
-                     final=rows("final_models.csv"), chosen=rows("chosen.csv") if (out_dir / "chosen.csv").exists() else [],
+                     final=rows("final_models.csv"), chosen=chosen,
                      candidates=rows("candidates.csv"), selection=rows("selection_summary.csv"), folds=rows("wf_folds.csv")),
         cfg=dict(
             sector=" + ".join(sectors), sectors=sectors, start=START_PERIOD, end=str(end),

@@ -49,8 +49,14 @@ Run from the project root:
     python reports/beam_ic.py
 for Technology; set REPORT_SECTOR for another sector and BEAM_HALF_WEIGHT=1
 for the 1/2-weight variant (PowerShell: $env:BEAM_HALF_WEIGHT = "1").
+BEAM_EXCLUDE_FAMILIES=Leverage (comma-separated) leaves those families out.
+BEAM_MIN_SINGLE_T=0.5 screens out options whose own NW t on the search's
+window (full sample, holdout training, each fold's training) is below 0.5, in
+the direction the option ranks; either direction of a flipped family can pass.
 Writes CSVs to reports/<sector>_beam_ic_<end period>/ (".._half" for the
-1/2-weight variant; CSV files are git-ignored; rerun to regenerate them).
+1/2-weight variant, ".._no_<family>" per excluded family, ".._min_t<cutoff>"
+for the screen; CSV files are
+git-ignored; rerun to regenerate them).
 """
 import os
 import sys
@@ -63,10 +69,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import (CHOSEN, END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, NESTED_T_ALTERNATIVES,  # noqa: E402
+from combo_ic import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, NESTED_T_ALTERNATIVES,  # noqa: E402
                       TRAIN_END, WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t_rows, spearman_rows)
 from factor_ic import SECTOR_SLUG, SECTORS, nw_t  # noqa: E402
 from metrics_cfg import load_metrics_cfg  # noqa: E402
+from models_cfg import label as model_label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
 BEAM_WIDTH = 5
@@ -74,6 +81,14 @@ MAX_SIZE = 5
 FLIP_FAMILIES = ("Investment", "Leverage", "RD_Intensity", "ST_Momentum", "LT_Momentum")
 HALF_WEIGHT = os.environ.get("BEAM_HALF_WEIGHT", "0") == "1"
 WEIGHTS = (1.0, 0.5) if HALF_WEIGHT else (1.0,)
+# Families left out of the search, e.g. BEAM_EXCLUDE_FAMILIES=Leverage (comma-separated).
+EXCLUDE_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_EXCLUDE_FAMILIES", "").split(",") if f.strip())
+# Single-metric screen, e.g. BEAM_MIN_SINGLE_T=0.5: a search only uses options whose own NW t on
+# that search's window (full sample, holdout training, or each walk-forward fold's training) is
+# at least this, in the direction the option ranks (a flipped option is judged on its own t, so
+# either direction of a flipped family can pass). Unset = no screen.
+_min_t = os.environ.get("BEAM_MIN_SINGLE_T", "").strip()
+MIN_SINGLE_T = float(_min_t) if _min_t else None
 RUNNER_UPS = 3            # variants of each final model's families reported
 CATEGORIES = ("Quality", "Growth", "Value", "Sentiment", "Momentum")
 # Categories the search draws metrics from. Momentum is left out for now: it is to be
@@ -101,7 +116,7 @@ def main() -> None:
     names, fam, cat, cols = [], [], [], []
     for g in SEARCH_CATEGORIES:
         for m in cfg[g]:
-            if m not in families:
+            if m not in families or families[m] in EXCLUDE_FAMILIES:
                 continue
             names.append(m), fam.append(families[m]), cat.append(g), cols.append(d[f"{m}.R"])
             if families[m] in FLIP_FAMILIES:
@@ -157,9 +172,19 @@ def main() -> None:
                                if fam[a] != fam[c] for wa in WEIGHTS for wc in WEIGHTS))
     ensure(singles + pairs)
 
+    def screen(window: np.ndarray) -> np.ndarray:
+        """Options the search may use on `window` (all of them without MIN_SINGLE_T)."""
+        if MIN_SINGLE_T is None:
+            return np.ones(n_opt, bool)
+        return nw_t_rows(np.stack([ic_cache[s][window] for s in singles])) >= MIN_SINGLE_T
+
     def search(window: np.ndarray, thr: float):
         """Beam search on `window`. Returns (kept models after each step, {model: (t, min_sub_t, eligible)})."""
         seen: dict[tuple, tuple] = {}
+        allowed = screen(window)
+
+        def usable(m: tuple) -> bool:
+            return all(allowed[o] for o, _ in m)
 
         def score(cands: list[tuple]) -> None:
             cands = [c for c in dict.fromkeys(cands) if c not in seen]
@@ -184,11 +209,12 @@ def main() -> None:
                         break
             return kept
 
-        score(pairs)
-        beam = keep(pairs)
+        start = [p for p in pairs if usable(p)]
+        score(start)
+        beam = keep(start)
         history = [beam]
         for _ in range(3, MAX_SIZE + 1):
-            grown = [g for m in beam for g in grow(m)]
+            grown = [g for m in beam for g in grow(m) if usable(g)]
             score(grown)
             beam = keep(beam + grown)
             history.append(beam)
@@ -239,15 +265,22 @@ def main() -> None:
                                  "direction": ("flipped " if names[o].startswith("~") else "")
                                  + directions[names[o].lstrip("~")],
                                  **window_stats(s)} for o, s in enumerate(singles)])
+    if MIN_SINGLE_T is not None:
+        singles_tbl["passes_screen_full"] = screen(full)
+        singles_tbl["passes_screen_train"] = screen(train)
 
-    # The chosen combo_ic models (category-weighted, as used), and the same metrics at equal weight.
+    # The sector's models in models.JSON (weighted as stored), and the same metrics at equal weight.
+    # A model using a metric that isn't an option of this search (e.g. an excluded family) is skipped.
     chosen_rows, chosen_q = [], []
-    for role, combo in CHOSEN.items():
-        parts = [[names.index(x.strip()) for x in side.split("+")] for side in combo.split("|")]
-        for weighting, model in [("category-weighted", tuple((o, 1 / len(p)) for p in parts for o in p)),
-                                 ("equal weight", tuple((o, 1.0) for p in parts for o in p))]:
+    for name, vars_ in sector_models(SECTORS[0]).items():
+        if any(v.key not in names for v in vars_):
+            print(f"Model {name} ({model_label(vars_)}) uses a metric outside this search; not compared.")
+            continue
+        for weighting, model in [("as in models.JSON", tuple((names.index(v.key), v.weight) for v in vars_)),
+                                 ("equal weight", tuple((names.index(v.key), 1.0) for v in vars_))]:
             ensure([model])
-            chosen_rows.append({"role": role, "weighting": weighting, "model": combo, "n_metrics": len(model),
+            role = f"Model {name}"
+            chosen_rows.append({"role": role, "weighting": weighting, "model": model_label(vars_), "n_metrics": len(model),
                                 **window_stats(model)})
             chosen_q += [{"period": str(p), "role": role, "weighting": weighting, "ic": ic_cache[model][j]}
                          for j, p in enumerate(periods)]
@@ -282,7 +315,7 @@ def main() -> None:
         te = np.asarray((pidx > t_end + GAP_QUARTERS) & (pidx <= t_end + GAP_QUARTERS + WF_STEP))
         fold = len(folds) + 1
         folds.append({"fold": fold, "train": f"{pidx[0]}-{t_end}", "test": f"{pidx[te][0]}-{pidx[te][-1]}",
-                      "test_quarters": int(te.sum())})
+                      "test_quarters": int(te.sum()), "options_passing_screen": int(screen(tr).sum())})
         single_t = nw_t_rows(np.stack([ic_cache[s][tr] for s in singles]))
         best_single = singles[int(np.argmax(single_t))]
         picks = [("Best single metric", best_single, single_t.max(), None)]
@@ -313,12 +346,15 @@ def main() -> None:
         "companies": d.index.get_level_values("Ticker").nunique(),
         "train": f"{periods[0]}-{TRAIN_END}", "test": f"{test_periods[0]}-{test_periods[-1]}",
         "options": n_opt, "flipped_families": " + ".join(FLIP_FAMILIES), "weights": " / ".join(map(str, WEIGHTS)),
+        "min_single_t": np.nan if MIN_SINGLE_T is None else MIN_SINGLE_T,
+        "options_passing_full": int(screen(full).sum()), "options_passing_train": int(screen(train).sum()),
         "pairs": len(pairs), "beam_width": BEAM_WIDTH, "max_size": MAX_SIZE, "nested_t": NESTED_T,
         "models_scored_full_search": n_full, "models_in_cache": len(ic_cache),
         "wf_folds": len(folds), "wf_test": f"{folds['test'].iloc[0][:6]}-{folds['test'].iloc[-1][-6:]}",
     }])
 
-    suffix = "_half" if HALF_WEIGHT else ""
+    suffix = (("_half" if HALF_WEIGHT else "") + "".join(f"_no_{f.lower()}" for f in EXCLUDE_FAMILIES)
+              + ("" if MIN_SINGLE_T is None else f"_min_t{MIN_SINGLE_T:g}"))
     dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_beam_ic_{END_PERIOD}{suffix}"
     dest.mkdir(exist_ok=True)
     for f in dest.glob("*.csv"):

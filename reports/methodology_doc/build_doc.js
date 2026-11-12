@@ -122,7 +122,7 @@ add(table(["Item", "Setting"], [
 add(gap());
 if (RS.chosen.length) add(P("**Chosen models** (Section 11):"));
 if (RS.chosen.length) add(table(["Role", "Quality", "Growth", "Full-sample IC", "t", "Adjusted t"],
-  RS.chosen.map(c => [c.role, c.quality, c.growth, f3(c.full_ic), f2(c.full_t), f2(c.full_t_adj)]),
+  RS.chosen.map(c => [c.role, c.quality, c.growth, f3(c.full_ic), f2(c.full_t), c.full_t_adj == null ? "—" : f2(c.full_t_adj)]),
   [1500, 1900, 2900, 1200, 860, 1000], { align: [L, L, L, R, R, R] }));
 
 // ---------- 2 ----------
@@ -310,7 +310,7 @@ add(gap());
 
 // ---------- 11 ----------
 add(H1("11. Chosen models"));
-if (!RS.chosen.length) add(P("No models have been chosen yet (CHOSEN in combo_ic.py is empty)."));
+if (!RS.chosen.length) add(P("No models have been chosen yet (models.JSON has none for this sector, or reports/model_ic.py has not been run)."));
 else {
   const row = (label, f) => [label, ...RS.chosen.map(f)];
   const w = Math.floor(6000 / RS.chosen.length);
@@ -318,7 +318,7 @@ else {
     row("Quality", c => c.quality),
     row("Growth", c => c.growth),
     row("Rank among eligible models of its size", c => c.full_rank_size == null ? "—" : String(c.full_rank_size)),
-    row("Full-sample IC / t / adjusted t", c => `${f3(c.full_ic)} / ${f2(c.full_t)} / ${f2(c.full_t_adj)}`),
+    row("Full-sample IC / t / adjusted t", c => `${f3(c.full_ic)} / ${f2(c.full_t)} / ${c.full_t_adj == null ? "—" : f2(c.full_t_adj)}`),
     row("Quarters with positive IC", c => pct(c.full_pct_pos)),
     ...eraCols.map(k => row(`IC ${eraName(k)}`, c => f3(c[k]))),
     row("Worst four-quarter average IC", c => f3(c.worst_4q_ic)),
@@ -337,8 +337,8 @@ add(H1("12. Value and momentum add-ons"));
 if (!ADS.length) add(P("No add-on test has been run (reports/addon_ic.py)."));
 else {
   const bases = ADS.map(a => a.role.toLowerCase()).join(" and ");
-  add(P(`The ${bases} model${ADS.length > 1 ? "s are each" : " is"} held fixed and each Value or Momentum metric is added as an extra category, as configured or reversed ("~"), alone or one of each, at full or half the weight of the Quality and Growth categories (\`reports/addon_ic.py\`). That is ${int(ADS[0].base.addon_models)} extended models per base model. For each, the quarterly IC gain over the base model is tested with the paired Newey-West t, adjusted (Bonferroni) for the number of add-ons tried, by era, on the holdout split, and in walk-forward testing: each fold keeps the add-on with the best training paired t if it exceeds the nested-rule threshold.`));
-  add(EQ("Score = mean Quality + mean Growth + w × add-on bucket(s)   (w = 1 or 0.5)"));
+  add(P(`The ${bases} model${ADS.length > 1 ? "s are each" : " is"} held fixed and each Value or Momentum metric is added as an extra category, as configured or reversed ("~"), alone or one of each, at full or half the weight of one of the model's full-weight metrics (\`reports/addon_ic.py\`). That is ${int(ADS[0].base.addon_models)} extended models per base model. For each, the quarterly IC gain over the base model is tested with the paired Newey-West t, adjusted (Bonferroni) for the number of add-ons tried, by era, on the holdout split, and in walk-forward testing: each fold keeps the add-on with the best training paired t if it exceeds the nested-rule threshold.`));
+  add(EQ("Score = Σ weight × bucket over the model's metrics + w × add-on bucket(s)   (w = 1 or 0.5)"));
   const eraKeys = C.eras.map(e => "gain_" + e);
   ADS.forEach((AD, i) => {
     if (ADS.length > 1) add(H2(`12.${i + 1} ${AD.role}`));
@@ -372,8 +372,8 @@ add(P(ENV ? `From the project root (bash; in PowerShell set $env:REPORT_SECTOR =
 add(EQ("python index_panel.py          # rebuild the panel (slow)"));
 add(EQ(`${ENV}python reports/factor_ic.py    # single-metric IC report`));
 add(EQ(`${ENV}python reports/combo_ic.py     # model test, selection and all dashboard CSVs`));
-add(EQ(`${ENV}python reports/addon_ic.py     # value and momentum add-ons to the top choice`));
-if (ADS.some(a => a.role === "Second choice")) add(EQ(`${ENV}ADDON_BASE_ROLE="Second choice" python reports/addon_ic.py   # ... and to the second choice`));
+add(EQ(`${ENV}python reports/model_ic.py     # results of the chosen models in models.JSON`));
+add(EQ(`${ENV}python reports/addon_ic.py     # value and momentum add-ons to each chosen model`));
 add(EQ(`${ENV}python reports/methodology_doc/make_doc.py   # this document`));
 add(table(["Parameter", "Value", "Meaning"], [
   ["START_PERIOD (index_panel.py)", C.start, "First quarter of the panel"],
@@ -387,11 +387,11 @@ add(table(["Parameter", "Value", "Meaning"], [
   ["MAX_PER_CATEGORY", String(C.max_per_cat), "Most metrics per category"],
   ["INVESTMENT_FAMILY", C.investment_family.join(", "), "One investment metric per model"],
   ["TOP_N / CANDIDATES", `${C.top_n} / ${C.candidates}`, "Comparison group size; picks per size"],
-  ["CHOSEN", RS.chosen.length ? RS.chosen.map(c => c.role).join(", ") : "none", "Reported in chosen.csv"],
+  ["models.JSON", RS.chosen.length ? RS.chosen.map(c => c.role).join(", ") : "none", "Chosen models; reported by reports/model_ic.py"],
   ["NW_LAGS (factor_ic.py)", String(C.nw_lags), "Newey-West lags"],
 ], [3000, 2600, 3760]));
 add(gap());
-add(P(`Outputs go to \`${C.out_dir}/\`: combos.csv (all models), final_models.csv, chosen.csv, candidates.csv, size_summary.csv, wf_folds.csv, wf_picks.csv, wf_quarterly.csv, top_combos.csv, selection_summary.csv, deciles.csv, singles.csv, top1pct_metrics.csv, window.csv and the quarterly IC files. CSVs are git-ignored; rerun to regenerate them.`));
+add(P(`Outputs go to \`${C.out_dir}/\`: combos.csv (all models), final_models.csv, candidates.csv, size_summary.csv, wf_folds.csv, wf_picks.csv, wf_quarterly.csv, top_combos.csv, selection_summary.csv, deciles.csv, singles.csv, top1pct_metrics.csv, window.csv and the quarterly IC files. CSVs are git-ignored; rerun to regenerate them.`));
 
 // ---------- Appendix (landscape) ----------
 const app = [];

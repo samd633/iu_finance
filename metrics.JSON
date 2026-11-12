@@ -813,6 +813,30 @@
                 "Family":"Return_on_Capital",
                 "Bottom_If":"((AVG_NET_INV_CAP.0 <= 0) & (NOPAT.0 <= 0)) | ((AVG_NET_INV_CAP.1 <= 0) & (NOPAT.1 <= 0)) | ((AVG_NET_INV_CAP.2 <= 0) & (NOPAT.2 <= 0)) | ((AVG_NET_INV_CAP.3 <= 0) & (NOPAT.3 <= 0)) | ((AVG_NET_INV_CAP.4 <= 0) & (NOPAT.4 <= 0))"
                 },
+            "GP_MGN":{
+                "Description":"Gross Margin (Gross Profit / Revenue, %), current TTM",
+                "Formula":"GP_MGN",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Margin"
+                },
+            "GP_MGN_3Yr":{
+                "Description":"Gross Margin 3-Year Average of each year's TTM value; NaN if any year is missing",
+                "Formula":"(GP_MGN.0 + GP_MGN.1 + GP_MGN.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Margin"
+                },
+            "GP_MGN_5Yr":{
+                "Description":"Gross Margin 5-Year Average of each year's TTM value; NaN if any year is missing",
+                "Formula":"(GP_MGN.0 + GP_MGN.1 + GP_MGN.2 + GP_MGN.3 + GP_MGN.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Margin"
+                },
             "EBITDA_MGN":{
                 "Description":"EBITDA Margin",
                 "Formula":"(EBITDA / REV * 100).where(REV > 0)",
@@ -1405,6 +1429,13 @@
             "API":"ebitda",
             "Formula":"/ 1_000_000",
             "Rounding":"None"
+        },
+        "GP_MGN":{
+            "Description":"Gross Margin",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(GROSS_PROFIT / REV * 100).where(REV > 0)",
+            "Rounding":"3"
         },
         "EBITDA_MGN":{
             "Description":"EBITDA Margin",

@@ -34,7 +34,8 @@ Three uses of that selection:
 Run from the project root:
     python reports/combo_ic.py
 Writes CSVs to reports/<sector>_combo_ic_<end period>/ (CSV files are
-git-ignored; rerun to regenerate them).
+git-ignored; rerun to regenerate them). The models chosen for use are kept in
+models.JSON and reported by model_ic.py.
 """
 import re
 import sys
@@ -64,26 +65,6 @@ NESTED_T = 0.0            # a model must beat each smaller model it contains by 
 NESTED_T_ALTERNATIVES = (2.0, None)  # walk-forward also run with these (None = no nested rule)
 WF_FIRST_TRAIN_END = "2015Q4"
 WF_STEP = 4               # walk-forward test block and roll, in quarters
-# Models chosen for use after reviewing each sector's results; reported in chosen.csv.
-CHOSEN_BY_SECTOR = {
-    "Technology": {  # 2026-10-18, kept after the 2026-10-28 reclassification
-        "Top choice": "FCF_Payout_Ratio | CFOPS_CAGR_3Yr + ~CapX_Intensity_3Yr",
-        "Second choice": "FCF_Payout_Ratio | FCFPS_CAGR_3Yr + ~CapX_Intensity_3Yr",
-    },
-    "Healthcare": {  # 2026-10-29
-        "Top choice": "ROIC + FCF_Payout_Ratio_3Yr | Asset_G_Rate_5Yr",
-        "Second choice": "ROIC | Asset_G_Rate_5Yr",
-    },
-    "Consumer Cyclical": {  # 2026-10-31
-        "Top choice": "Payout_YLD | EPS_Growth_1Yr + Inv_Rate",
-        "Second choice": "Payout_YLD | Inv_Rate",
-    },
-    "Industrials": {  # 2026-10-31
-        "Top choice": "EBITDA_MGN_5Yr + FCF_Payout_Ratio_5Yr | Asset_G_Rate_3Yr",
-        "Second choice": "EBITDA_MGN_5Yr + Payout_YLD_5Yr | EPS_Growth_1Yr + Asset_G_Rate",
-    },
-}
-CHOSEN = CHOSEN_BY_SECTOR.get(SECTORS[0], {})
 ERAS = [("2011Q4-2015Q4", "2015Q4"), ("2016Q1-2020Q4", "2020Q4"), ("2021Q1-2025Q2", END_PERIOD)]
 
 
@@ -255,26 +236,6 @@ def main() -> None:
     final_q = pd.DataFrame([{"period": str(p), "candidate": c, "ic": ic[i, j]}
                             for c, i in zip(final["candidate"], final_idx) for j, p in enumerate(periods)])
 
-    # Chosen models: full-sample, holdout and per-era results.
-    chosen_idx = [out.index[out["combo"] == c][0] for c in CHOSEN.values()]
-    ranked = out[out["full_nested_ok"]].sort_values("full_t", ascending=False)
-    rank_in_size = {n: g["combo"].tolist() for n, g in ranked.groupby("n_metrics")}
-    chosen = out.loc[chosen_idx, ["combo", "quality", "growth", "n_metrics", "full_ic", "full_t", "full_t_adj",
-                                  "train_rank", "train_ic", "train_t", "test_ic", "test_t", "test_pct_pos"]].copy()
-    chosen.insert(0, "role", list(CHOSEN))
-    chosen["full_rank_size"] = [rank_in_size[n].index(c) + 1 if c in rank_in_size.get(n, []) else np.nan
-                                for c, n in zip(chosen["combo"], chosen["n_metrics"])]
-    chosen["full_sub_t"] = np.where(np.isinf(full_sub_t[chosen_idx]), np.nan, full_sub_t[chosen_idx])
-    chosen["full_pct_pos"] = (ic[chosen_idx] > 0).mean(axis=1)
-    era_start = pidx[0]
-    for name, end in ERAS:
-        era = np.asarray((pidx >= era_start) & (pidx <= pd.Period(end, "Q")))
-        chosen[f"ic_{name}"] = ic[chosen_idx][:, era].mean(axis=1)
-        era_start = pd.Period(end, "Q") + 1
-    chosen["worst_4q_ic"] = [pd.Series(ic[i]).rolling(4).mean().min() for i in chosen_idx]
-    chosen_q = pd.DataFrame([{"period": str(p), "role": r, "ic": ic[i, j]}
-                             for r, i in zip(CHOSEN, chosen_idx) for j, p in enumerate(periods)])
-
     # Walk-forward: expanding training window, one-year test blocks after the gap. Run
     # for NESTED_T and each alternative threshold (None = no nested rule) so the
     # rule's effect on out-of-sample results can be compared.
@@ -382,8 +343,6 @@ def main() -> None:
     cand_q.round(4).to_csv(dest / "candidate_quarterly.csv", index=False)
     final.round(4).to_csv(dest / "final_models.csv", index=False)
     final_q.round(4).to_csv(dest / "final_quarterly.csv", index=False)
-    chosen.round(4).to_csv(dest / "chosen.csv", index=False)
-    chosen_q.round(4).to_csv(dest / "chosen_quarterly.csv", index=False)
     sizes.round(4).to_csv(dest / "size_summary.csv", index=False)
     folds.to_csv(dest / "wf_folds.csv", index=False)
     wf_picks.round(4).to_csv(dest / "wf_picks.csv", index=False)
@@ -404,8 +363,6 @@ def main() -> None:
     print(cand.drop(columns=["quality", "growth"]).round(3).to_string(index=False))
     print("\nFinal models (picked on the full sample):")
     print(final.drop(columns=["quality", "growth"]).round(3).to_string(index=False))
-    print("\nChosen models:")
-    print(chosen.drop(columns=["quality", "growth"]).round(3).T.to_string(header=False))
     print("\nWalk-forward picks:")
     print(wf_picks.round(3).to_string(index=False))
     print("\nModel size:")
