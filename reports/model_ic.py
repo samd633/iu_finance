@@ -22,7 +22,10 @@ Writes reports/<sector>_model_ic_<end period>/ (git-ignored):
     model_quarterly.csv  each model's IC by quarter
     model_corr.csv       each pair of models: average per-quarter Spearman correlation
                          of their scores, and correlation of their quarterly ICs
+    model_formulas.csv   metrics.JSON definition of each metric the models use
+    model_fields.csv     each field those formulas use, down to the FMP inputs
 """
+import re
 import sys
 from itertools import combinations
 from pathlib import Path
@@ -36,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from combo_ic import END_PERIOD, ERAS, GAP_QUARTERS, TRAIN_END, nw_t_rows, spearman_rows  # noqa: E402
 from factor_ic import SECTOR_SLUG, SECTORS  # noqa: E402
+from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import Var, label, score, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
@@ -98,8 +102,12 @@ def main() -> None:
         corr.append({"model_a": a, "model_b": b, "score_corr": np.nanmean(per_q),
                      "ic_corr": np.corrcoef(ics[a], ics[b])[0, 1]})
 
+    formulas, fields = formula_tables(models)
+
     dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_model_ic_{END_PERIOD}"
     dest.mkdir(exist_ok=True)
+    formulas.to_csv(dest / "model_formulas.csv", index=False)
+    fields.to_csv(dest / "model_fields.csv", index=False)
     summary, metrics, quarterly, corr = (pd.DataFrame(x) for x in (summary, metrics, quarterly, corr))
     summary.round(4).to_csv(dest / "model_summary.csv", index=False)
     metrics.round(4).to_csv(dest / "model_metrics.csv", index=False)
@@ -113,6 +121,48 @@ def main() -> None:
     print(summary[["model", "metrics"]].to_string(index=False))
     print(corr.round(3).to_string(index=False))
     print(f"\nWrote {dest.relative_to(ROOT)}/")
+
+
+def formula_tables(models: dict[str, list[Var]]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """metrics.JSON definitions of every metric the models use, and of every field those
+    formulas reach (followed through field formulas down to the FMP inputs)."""
+    cfg = load_metrics_cfg()
+    defs = {name: m for group in cfg["Metrics"].values() for name, m in group.items()}
+    field_cfg = cfg["Fields"]
+    token = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
+
+    used: dict[str, list[str]] = {}
+    for name, model in models.items():
+        for v in model:
+            used.setdefault(v.name, []).append(name + (" (reversed)" if v.reversed else ""))
+    rows, todo = [], []
+    for metric, in_models in used.items():
+        m = defs[metric]
+        rows.append({"metric": metric, "models": ", ".join(in_models), "description": m.get("Description", ""),
+                     "formula": m["Formula"], "ranked_within": m["Standardize"], "direction": m["Direction"],
+                     "bottom_if": m.get("Bottom_If", ""), "family": m.get("Family", "")})
+        todo += [t for t in token.findall(m["Formula"] + " " + m.get("Bottom_If", "")) if t in field_cfg]
+    seen, frows = set(), []
+    while todo:
+        f = todo.pop(0)
+        if f in seen:
+            continue
+        seen.add(f)
+        fc = field_cfg[f]
+        computed = fc["Source"] == "Formula"
+        if computed:
+            definition = fc["Formula"]
+        else:
+            where = {"IS": "income statement", "CF": "cash-flow statement", "BS": "balance sheet"}.get(fc["Source"])
+            scale = {"/ 1_000_000": ", in millions", "/ -1_000_000": ", in millions, sign flipped"}.get(fc.get("Formula"), "")
+            definition = (f"FMP {where} field {fc['API']}{scale}" if where
+                          else "FMP daily close price" if fc["Source"] == "QuarterEndPrice"
+                          else f"FMP {fc['Source']} ({fc['API']})")
+        frows.append({"field": f, "description": fc.get("Description", ""), "definition": definition,
+                      "kind": "computed" if computed else "FMP input"})
+        if computed:
+            todo += [t for t in token.findall(fc["Formula"]) if t in field_cfg and t not in seen]
+    return pd.DataFrame(rows), pd.DataFrame(frows)
 
 
 if __name__ == "__main__":
