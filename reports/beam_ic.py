@@ -50,11 +50,16 @@ Run from the project root:
 for Technology; set REPORT_SECTOR for another sector and BEAM_HALF_WEIGHT=1
 for the 1/2-weight variant (PowerShell: $env:BEAM_HALF_WEIGHT = "1").
 BEAM_EXCLUDE_FAMILIES=Leverage (comma-separated) leaves those families out.
+BEAM_EXCLUDE_METRICS=ROIC,Asset_G_Rate leaves those metrics out with their
+horizon versions (ROIC_3Yr, ROIC_5Yr, ...); the rest of their families stays.
+BEAM_REQUIRE_FAMILIES=Payout keeps only models holding a metric from one of
+those families (suffix ".._req_<family>"). BEAM_MAX_SIZE=4 caps models at 4
+metrics (default 5; suffix ".._max<k>").
 BEAM_MIN_SINGLE_T=0.5 screens out options whose own NW t on the search's
 window (full sample, holdout training, each fold's training) is below 0.5, in
 the direction the option ranks; either direction of a flipped family can pass.
 Writes CSVs to reports/<sector>_beam_ic_<end period>/ (".._half" for the
-1/2-weight variant, ".._no_<family>" per excluded family, ".._min_t<cutoff>"
+1/2-weight variant, ".._no_<family>" per excluded family or metric, ".._min_t<cutoff>"
 for the screen; CSV files are
 git-ignored; rerun to regenerate them).
 """
@@ -77,12 +82,19 @@ from models_cfg import label as model_label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
 BEAM_WIDTH = 5
-MAX_SIZE = 5
+MAX_SIZE_DEFAULT = 5
+MAX_SIZE = int(os.environ.get("BEAM_MAX_SIZE", MAX_SIZE_DEFAULT))  # e.g. BEAM_MAX_SIZE=4 stops after step 4
 FLIP_FAMILIES = ("Investment", "Leverage", "RD_Intensity", "ST_Momentum", "LT_Momentum")
 HALF_WEIGHT = os.environ.get("BEAM_HALF_WEIGHT", "0") == "1"
 WEIGHTS = (1.0, 0.5) if HALF_WEIGHT else (1.0,)
 # Families left out of the search, e.g. BEAM_EXCLUDE_FAMILIES=Leverage (comma-separated).
 EXCLUDE_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_EXCLUDE_FAMILIES", "").split(",") if f.strip())
+# Metrics left out of the search, e.g. BEAM_EXCLUDE_METRICS=ROIC,Asset_G_Rate (comma-separated): each name
+# also drops its horizon versions (ROIC -> ROIC_3Yr, ROIC_5Yr) and flipped versions; the rest of the family stays.
+EXCLUDE_METRICS = tuple(m.strip() for m in os.environ.get("BEAM_EXCLUDE_METRICS", "").split(",") if m.strip())
+# Families a model must draw on, e.g. BEAM_REQUIRE_FAMILIES=Payout: every model searched holds at least one
+# metric from one of them (the starting pairs must, and growing a model keeps it).
+REQUIRE_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_REQUIRE_FAMILIES", "").split(",") if f.strip())
 # Single-metric screen, e.g. BEAM_MIN_SINGLE_T=0.5: a search only uses options whose own NW t on
 # that search's window (full sample, holdout training, or each walk-forward fold's training) is
 # at least this, in the direction the option ranks (a flipped option is judged on its own t, so
@@ -95,6 +107,11 @@ CATEGORIES = ("Quality", "Growth", "Value", "Sentiment", "Momentum")
 # tested on top of the candidate models once those are chosen.
 SEARCH_CATEGORIES = ("Quality", "Growth", "Value", "Sentiment")
 BATCH = 2_000             # models scored at once (memory: rows x BATCH floats)
+
+
+def excluded_metric(m: str) -> bool:
+    """True for a metric left out by BEAM_EXCLUDE_METRICS (the name itself or one of its horizon versions)."""
+    return any(m == x or m.startswith(f"{x}_") for x in EXCLUDE_METRICS)
 
 
 def canonical(members) -> tuple:
@@ -116,7 +133,7 @@ def main() -> None:
     names, fam, cat, cols = [], [], [], []
     for g in SEARCH_CATEGORIES:
         for m in cfg[g]:
-            if m not in families or families[m] in EXCLUDE_FAMILIES:
+            if m not in families or families[m] in EXCLUDE_FAMILIES or excluded_metric(m):
                 continue
             names.append(m), fam.append(families[m]), cat.append(g), cols.append(d[f"{m}.R"])
             if families[m] in FLIP_FAMILIES:
@@ -169,7 +186,8 @@ def main() -> None:
 
     singles = [((o, 1.0),) for o in range(n_opt)]
     pairs = list(dict.fromkeys(canonical(((a, wa), (c, wc))) for a in range(n_opt) for c in range(a + 1, n_opt)
-                               if fam[a] != fam[c] for wa in WEIGHTS for wc in WEIGHTS))
+                               if fam[a] != fam[c] and (not REQUIRE_FAMILIES or {fam[a], fam[c]} & set(REQUIRE_FAMILIES))
+                               for wa in WEIGHTS for wc in WEIGHTS))
     ensure(singles + pairs)
 
     def screen(window: np.ndarray) -> np.ndarray:
@@ -353,7 +371,9 @@ def main() -> None:
         "wf_folds": len(folds), "wf_test": f"{folds['test'].iloc[0][:6]}-{folds['test'].iloc[-1][-6:]}",
     }])
 
-    suffix = (("_half" if HALF_WEIGHT else "") + "".join(f"_no_{f.lower()}" for f in EXCLUDE_FAMILIES)
+    suffix = (("_half" if HALF_WEIGHT else "") + "".join(f"_no_{f.lower()}" for f in EXCLUDE_FAMILIES + EXCLUDE_METRICS)
+              + "".join(f"_req_{f.lower()}" for f in REQUIRE_FAMILIES)
+              + ("" if MAX_SIZE == MAX_SIZE_DEFAULT else f"_max{MAX_SIZE}")
               + ("" if MIN_SINGLE_T is None else f"_min_t{MIN_SINGLE_T:g}"))
     dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_beam_ic_{END_PERIOD}{suffix}"
     dest.mkdir(exist_ok=True)

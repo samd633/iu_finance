@@ -110,20 +110,13 @@
     "Healthcare":{
         "A":{
             "Var1":{
-                "Name":"ROIC",
+                "Name":"ROIC_3Yr",
                 "Category":"Quality",
                 "Family":"Return_on_Capital",
-                "Weight":0.5,
+                "Weight":1.0,
                 "Reversed":false
             },
             "Var2":{
-                "Name":"FCF_Payout_Ratio_3Yr",
-                "Category":"Quality",
-                "Family":"Payout",
-                "Weight":0.5,
-                "Reversed":false
-            },
-            "Var3":{
                 "Name":"Asset_G_Rate_5Yr",
                 "Category":"Growth",
                 "Family":"Investment",
@@ -133,7 +126,7 @@
         },
         "B":{
             "Var1":{
-                "Name":"ROIC",
+                "Name":"ROIC_3Yr",
                 "Category":"Quality",
                 "Family":"Return_on_Capital",
                 "Weight":1.0,
@@ -143,6 +136,73 @@
                 "Name":"Asset_G_Rate_5Yr",
                 "Category":"Growth",
                 "Family":"Investment",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"RD_Sales_1Yr_Ind",
+                "Category":"Quality",
+                "Family":"RD_Intensity",
+                "Weight":0.5,
+                "Reversed":false
+            }
+        },
+        "C":{
+            "Var1":{
+                "Name":"ROIC_3Yr",
+                "Category":"Quality",
+                "Family":"Return_on_Capital",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var2":{
+                "Name":"FCF_Payout_Ratio_3Yr",
+                "Category":"Quality",
+                "Family":"Payout",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"Dilution_5Yr",
+                "Category":"Quality",
+                "Family":"Dilution",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"E_P_Ind",
+                "Category":"Value",
+                "Family":"Earnings_Yield",
+                "Weight":1.0,
+                "Reversed":false
+            }
+        },
+        "D":{
+            "Var1":{
+                "Name":"ROIC_3Yr",
+                "Category":"Quality",
+                "Family":"Return_on_Capital",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var2":{
+                "Name":"FCF_Payout_Ratio_3Yr",
+                "Category":"Quality",
+                "Family":"Payout",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"RD_Sales_1Yr_Ind",
+                "Category":"Quality",
+                "Family":"RD_Intensity",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"Proj_E_P_Ind",
+                "Category":"Value",
+                "Family":"Earnings_Yield",
                 "Weight":1.0,
                 "Reversed":false
             }
