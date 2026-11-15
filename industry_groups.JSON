@@ -45,7 +45,19 @@
         "Durables_Apparel":["Residential Construction", "Furnishings, Fixtures & Appliances", "Leisure",
                             "Apparel - Manufacturers", "Apparel - Footwear & Accessories", "Luxury Goods"],
         "Autos":["Auto - Parts", "Auto - Manufacturers"],
-        "Tickers":{"SIG":"Retail", "TIF":"Retail", "DASH":"Consumer_Services"}
+        "Tickers":{"SIG":"Retail", "TIF":"Retail", "DASH":"Consumer_Services",
+                   "NWL":"Durables_Apparel", "APOL":"Consumer_Services"}
+    },
+    // Consumer Defensive: the three GICS Consumer Staples industry groups.
+    // NWL and APOL are moved to Consumer Cyclical and CASY (Casey's, convenience
+    // stores) in from it by panel_prep.SECTOR_OVERRIDES; WBA stays in Healthcare.
+    "Consumer Defensive":{
+        "Food_Staples_Retail":["Discount Stores", "Grocery Stores", "Food Distribution"],
+        "Food_Beverage_Tobacco":["Packaged Foods", "Food Confectioners", "Agricultural Farm Products",
+                                 "Beverages - Non-Alcoholic", "Beverages - Alcoholic",
+                                 "Beverages - Wineries & Distilleries", "Tobacco"],
+        "Household_Personal":["Household & Personal Products"],
+        "Tickers":{"CASY":"Food_Staples_Retail"}
     },
     // Industrials: the GICS industry groups, with Aerospace & Defense split out of
     // Capital Goods (defense contractors depend on government contracts).

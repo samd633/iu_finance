@@ -71,6 +71,11 @@ EXCLUDED_TICKERS = ("TWX",)
 # group. Packaging makers (FMP: Consumer Cyclical / Packaging & Containers)
 # move to Basic Materials, as in GICS. Building-products makers and distributors
 # (FMP: Basic Materials / Construction Materials) move to Industrials.
+# NWL (Newell Brands, housewares and durables; FMP Consumer Defensive) and APOL
+# (Apollo Education) move to Consumer Cyclical, and CASY (Casey's, convenience
+# stores; FMP Consumer Cyclical) to Consumer Defensive, as in GICS; each keeps
+# its FMP industry and is placed in a group by industry_groups.JSON "Tickers".
+# WBA (Walgreens) stays in Healthcare with CVS, the PBMs and drug distributors.
 SECTOR_OVERRIDES = {
     **{ticker: ("Technology", "Internet Content & Information")
        for ticker in ("GOOGL", "META", "TWTR", "RDDT", "MTCH", "AABA")},
@@ -81,6 +86,9 @@ SECTOR_OVERRIDES = {
     **{ticker: ("Basic Materials", "Packaging & Containers")
        for ticker in ("AMCR", "AVY", "BALL", "OI", "PKG", "SEE", "SW", "WRK")},
     **{ticker: ("Industrials", "Building Products") for ticker in ("JCI", "MAS", "FBIN", "BLDR")},
+    "NWL": ("Consumer Cyclical", "Household & Personal Products"),
+    "APOL": ("Consumer Cyclical", "Education & Training Services"),
+    "CASY": ("Consumer Defensive", "Specialty Retail"),
 }
 
 
