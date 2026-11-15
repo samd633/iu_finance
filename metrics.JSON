@@ -472,32 +472,32 @@
                 "Family":"Cash_Flow_Yield"
                 },
             "FCF_SBC_P_3Yr_Ind":{
-                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 3-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
-                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2) / 3",
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): 3-Year Average (FCF - Stock-Based Compensation) per Share (each year's TTM) / Current Price; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_PS.0 + FCF_SBC_PS.1 + FCF_SBC_PS.2) / 3 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Cash_Flow_Yield"
                 },
             "FCF_SBC_P_3Yr_Unv":{
-                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 3-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
-                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2) / 3",
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): 3-Year Average (FCF - Stock-Based Compensation) per Share (each year's TTM) / Current Price; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_PS.0 + FCF_SBC_PS.1 + FCF_SBC_PS.2) / 3 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Cash_Flow_Yield"
                 },
             "FCF_SBC_P_5Yr_Ind":{
-                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 5-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
-                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2 + FCF_SBC_YLD.3 + FCF_SBC_YLD.4) / 5",
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): 5-Year Average (FCF - Stock-Based Compensation) per Share (each year's TTM) / Current Price; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_PS.0 + FCF_SBC_PS.1 + FCF_SBC_PS.2 + FCF_SBC_PS.3 + FCF_SBC_PS.4) / 5 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Cash_Flow_Yield"
                 },
             "FCF_SBC_P_5Yr_Unv":{
-                "Description":"SBC-Adjusted Free Cash Flow Yield (%): (FCF - Stock-Based Compensation) per Share / Price, 5-Year Average of each year's TTM yield; NaN if any year is missing; negative if SBC exceeds FCF",
-                "Formula":"(FCF_SBC_YLD.0 + FCF_SBC_YLD.1 + FCF_SBC_YLD.2 + FCF_SBC_YLD.3 + FCF_SBC_YLD.4) / 5",
+                "Description":"SBC-Adjusted Free Cash Flow Yield (%): 5-Year Average (FCF - Stock-Based Compensation) per Share (each year's TTM) / Current Price; NaN if any year is missing; negative if SBC exceeds FCF",
+                "Formula":"(FCF_SBC_PS.0 + FCF_SBC_PS.1 + FCF_SBC_PS.2 + FCF_SBC_PS.3 + FCF_SBC_PS.4) / 5 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
@@ -520,32 +520,32 @@
                 "Family":"Sales_Yield"
                 },
             "GP_EV_3Yr_Ind":{
-                "Description":"Gross Profit Yield on Enterprise Value (%), 3-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
-                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2) / 3",
+                "Description":"Gross Profit Yield on Enterprise Value (%): 3-Year Average Gross Profit (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((GROSS_PROFIT.0 + GROSS_PROFIT.1 + GROSS_PROFIT.2) / 3 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "GP_EV_3Yr_Unv":{
-                "Description":"Gross Profit Yield on Enterprise Value (%), 3-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
-                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2) / 3",
+                "Description":"Gross Profit Yield on Enterprise Value (%): 3-Year Average Gross Profit (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((GROSS_PROFIT.0 + GROSS_PROFIT.1 + GROSS_PROFIT.2) / 3 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "GP_EV_5Yr_Ind":{
-                "Description":"Gross Profit Yield on Enterprise Value (%), 5-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
-                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2 + GP_EV_YLD.3 + GP_EV_YLD.4) / 5",
+                "Description":"Gross Profit Yield on Enterprise Value (%): 5-Year Average Gross Profit (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((GROSS_PROFIT.0 + GROSS_PROFIT.1 + GROSS_PROFIT.2 + GROSS_PROFIT.3 + GROSS_PROFIT.4) / 5 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "GP_EV_5Yr_Unv":{
-                "Description":"Gross Profit Yield on Enterprise Value (%), 5-Year Average of each year's TTM yield; NaN if any year is missing or EV <= 0",
-                "Formula":"(GP_EV_YLD.0 + GP_EV_YLD.1 + GP_EV_YLD.2 + GP_EV_YLD.3 + GP_EV_YLD.4) / 5",
+                "Description":"Gross Profit Yield on Enterprise Value (%): 5-Year Average Gross Profit (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((GROSS_PROFIT.0 + GROSS_PROFIT.1 + GROSS_PROFIT.2 + GROSS_PROFIT.3 + GROSS_PROFIT.4) / 5 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
@@ -622,64 +622,64 @@
                 "Family":"Sales_Yield"
                 },
             "S_EV_3Yr_Ind":{
-                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 3-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
-                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2) / 3",
+                "Description":"Sales Yield on Enterprise Value (%): 3-Year Average Revenue (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((REV.0 + REV.1 + REV.2) / 3 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_EV_3Yr_Unv":{
-                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 3-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
-                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2) / 3",
+                "Description":"Sales Yield on Enterprise Value (%): 3-Year Average Revenue (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((REV.0 + REV.1 + REV.2) / 3 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_EV_5Yr_Ind":{
-                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 5-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
-                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2 + S_EV_YLD.3 + S_EV_YLD.4) / 5",
+                "Description":"Sales Yield on Enterprise Value (%): 5-Year Average Revenue (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((REV.0 + REV.1 + REV.2 + REV.3 + REV.4) / 5 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_EV_5Yr_Unv":{
-                "Description":"Sales Yield on Enterprise Value (%): Revenue / EV, 5-Year Average of each year's TTM value; NaN if any year is missing or EV <= 0",
-                "Formula":"(S_EV_YLD.0 + S_EV_YLD.1 + S_EV_YLD.2 + S_EV_YLD.3 + S_EV_YLD.4) / 5",
+                "Description":"Sales Yield on Enterprise Value (%): 5-Year Average Revenue (each year's TTM) / Current EV; NaN if any year is missing or EV <= 0",
+                "Formula":"((REV.0 + REV.1 + REV.2 + REV.3 + REV.4) / 5 / EV * 100).where(EV > 0)",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_P_3Yr_Ind":{
-                "Description":"Sales Yield (%): Sales per Share / Price, 3-Year Average of each year's TTM value; NaN if any year is missing (S_P_Ind is the 1-year version)",
-                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2) / 3",
+                "Description":"Sales Yield (%): 3-Year Average Sales per Share (each year's TTM) / Current Price; NaN if any year is missing (S_P_* without a horizon is the 1-year version)",
+                "Formula":"(SPS.0 + SPS.1 + SPS.2) / 3 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_P_3Yr_Unv":{
-                "Description":"Sales Yield (%): Sales per Share / Price, 3-Year Average of each year's TTM value; NaN if any year is missing (S_P_Unv is the 1-year version)",
-                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2) / 3",
+                "Description":"Sales Yield (%): 3-Year Average Sales per Share (each year's TTM) / Current Price; NaN if any year is missing (S_P_* without a horizon is the 1-year version)",
+                "Formula":"(SPS.0 + SPS.1 + SPS.2) / 3 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_P_5Yr_Ind":{
-                "Description":"Sales Yield (%): Sales per Share / Price, 5-Year Average of each year's TTM value; NaN if any year is missing (S_P_Ind is the 1-year version)",
-                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2 + S_P_YLD.3 + S_P_YLD.4) / 5",
+                "Description":"Sales Yield (%): 5-Year Average Sales per Share (each year's TTM) / Current Price; NaN if any year is missing (S_P_* without a horizon is the 1-year version)",
+                "Formula":"(SPS.0 + SPS.1 + SPS.2 + SPS.3 + SPS.4) / 5 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
                 },
             "S_P_5Yr_Unv":{
-                "Description":"Sales Yield (%): Sales per Share / Price, 5-Year Average of each year's TTM value; NaN if any year is missing (S_P_Unv is the 1-year version)",
-                "Formula":"(S_P_YLD.0 + S_P_YLD.1 + S_P_YLD.2 + S_P_YLD.3 + S_P_YLD.4) / 5",
+                "Description":"Sales Yield (%): 5-Year Average Sales per Share (each year's TTM) / Current Price; NaN if any year is missing (S_P_* without a horizon is the 1-year version)",
+                "Formula":"(SPS.0 + SPS.1 + SPS.2 + SPS.3 + SPS.4) / 5 / Price * 100",
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
