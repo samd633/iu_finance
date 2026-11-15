@@ -500,8 +500,11 @@ class FMP_Financial:
         months before it), indexed by period. Every company is priced on the
         same dates, so forward returns built from these share one window per
         period. NaN if that day is more than 7 days before the target date (not
-        yet listed, stopped trading, or the date is still in the future)."""
+        yet listed, stopped trading, or the date is still in the future).
+        Non-positive closes are dropped as bad data (FMP's adjusted series for
+        RAI is 0 before 2015, which made its forward returns infinite)."""
         daily = self._get_daily_prices(symbol, adjusted).dropna()
+        daily = daily[daily > 0]
         result = {}
         for p in periods:
             target = self._quarter_end(p, quarters) - pd.offsets.MonthEnd(months_back)

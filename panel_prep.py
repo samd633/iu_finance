@@ -207,6 +207,10 @@ class PanelPrep:
         with SECTOR_OVERRIDES applied, limited to the selected sectors and
         without the excluded ones, up to end_period."""
         panel = pd.read_csv(self.panel_file)
+        # A ratio over a zero price is infinite, not a value (e.g. RAI's forward returns
+        # 2014Q2-2015Q1 in panels built before fmp_call dropped zero prices): treat as missing.
+        num = panel.select_dtypes("number").columns
+        panel[num] = panel[num].replace([np.inf, -np.inf], np.nan)
         settings = self.standardize_map()
         self.family_map()  # validates every ranked metric has a Family
         flags = {f"{m}.B" for m in self.bottom_if_map()}
