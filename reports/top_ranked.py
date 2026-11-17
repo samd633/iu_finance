@@ -37,7 +37,11 @@ COMPLETE_SHARE = 0.9
 
 
 def latest_complete(panel: pd.DataFrame) -> pd.Period:
-    counts = panel[panel["In_Index.D"].eq("Y")].groupby(level="Period").size()
+    # A company counts once it has reported AND its quarter-end price exists (market cap is
+    # priced at the next calendar quarter-end, which may still be ahead for a reported quarter;
+    # without it every price-based metric would be blank and land in the middle bucket).
+    priced = panel["In_Index.D"].eq("Y") & panel["Mkt_Cap.D"].notna()
+    counts = panel[priced].groupby(level="Period").size()
     complete = counts[counts >= COMPLETE_SHARE * counts.shift(1)]
     return complete.index[-1]
 
