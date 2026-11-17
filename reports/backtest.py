@@ -4,8 +4,12 @@ Annual-rebalance backtest of each sector's candidate models (models.JSON).
 Each year the in-index companies are ranked on their Q4 data and held from the end
 of Q1 (31 March) for one year, the same window as the panel's Fwd_Return_1Yr for a
 Q4 row. Portfolios, all total returns:
-  - Top 10: the 10 best scores, equal weight.
-  - Bottom 10: the 10 worst scores, equal weight.
+  - Top 20%: the best scores, equal weight.
+  - Bottom 20%: the worst scores, equal weight.
+  Both hold the same number of companies every year in a sector: HOLD_SHARE (20%) of
+  the sector's smallest yearly universe, rounded half up (e.g. 52 companies -> 10), so
+  a portfolio never holds more than a fifth of any year's universe, matching the
+  quintile buckets the models are tested on.
   - Sector: every company in the year's universe, equal weight and market-cap weight.
   - S&P 500: SPY over the same window.
 
@@ -45,7 +49,7 @@ from models_cfg import Model, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
 FIRST_PERIOD = "2011Q4"
-N_HOLD = 10
+HOLD_SHARE = 0.2        # each portfolio holds this share of the sector's smallest yearly universe
 RETURN = "Fwd_Return_1Yr.Y"
 EXCESS = "Fwd_Excess_Return_1Yr.Y"
 STALE_DAYS = 7          # a close more than this many days before a date doesn't count as on it
@@ -87,7 +91,7 @@ def run_sector(sector: str, model: Model, panels: tuple[pd.DataFrame, pd.DataFra
     d5 = d5.copy()
     d5["score"], d5["score_pct"] = score(d5, model, 5), score(d100, model, 100).reindex(d5.index)
     periods = d5.index.get_level_values("Period")
-    annual, holdings, missing = [], [], []
+    years, missing = [], []
     for p in sorted(set(periods[(periods.quarter == 4) & (periods >= pd.Period(FIRST_PERIOD, "Q"))])):
         rows = d5.xs(p, level="Period").copy()
         spy = (rows[RETURN] - rows[EXCESS]).dropna()
@@ -98,15 +102,18 @@ def run_sector(sector: str, model: Model, panels: tuple[pd.DataFrame, pd.DataFra
             reason, r = resolve_missing(t, start, end)
             rows.loc[t, RETURN] = r
             missing.append({"start": start.date(), "ticker": t, "reason": reason, "return_used": r})
-        u = rows[rows[RETURN].notna()].sort_values(["score", "score_pct"])
-        top, bottom = u.head(N_HOLD), u.tail(N_HOLD)[::-1]
+        years.append((start, end, rows[rows[RETURN].notna()].sort_values(["score", "score_pct"]), spy))
+    n_hold = hold_size(min(len(u) for _, _, u, _ in years))
+    annual, holdings = [], []
+    for start, end, u, spy in years:
+        top, bottom = u.head(n_hold), u.tail(n_hold)[::-1]
         cap = u["Mkt_Cap.D"].where(u["Mkt_Cap.D"] > 0)
         annual.append({
             "window": f"{start:%b %Y} – {end:%b %Y}", "start": start.date(), "end": end.date(), "companies": len(u),
-            "top10": top[RETURN].mean(), "bottom10": bottom[RETURN].mean(),
+            "n_hold": n_hold, "top": top[RETURN].mean(), "bottom": bottom[RETURN].mean(),
             "sector_ew": u[RETURN].mean(), "sector_cw": (u[RETURN] * cap).sum() / cap.sum(),
             "sp500": spy.median()})
-        for side, g in (("Top 10", top), ("Bottom 10", bottom)):
+        for side, g in ((SERIES["top"], top), (SERIES["bottom"], bottom)):
             for i, (t, r) in enumerate(g.iterrows(), 1):
                 holdings.append({"start": start.date(), "side": side, "position": i, "ticker": t,
                                  "industry_group": r["Industry_Group.D"], "score": r["score"], "return": r[RETURN]})
@@ -114,7 +121,12 @@ def run_sector(sector: str, model: Model, panels: tuple[pd.DataFrame, pd.DataFra
     return annual, pd.DataFrame(holdings), pd.DataFrame(missing)
 
 
-SERIES = {"top10": "Top 10", "bottom10": "Bottom 10", "sector_ew": "Sector (equal weight)",
+def hold_size(smallest_universe: int) -> int:
+    """Companies in each portfolio: HOLD_SHARE of the smallest yearly universe, rounded half up."""
+    return max(1, int(np.floor(HOLD_SHARE * smallest_universe + 0.5)))
+
+
+SERIES = {"top": "Top 20%", "bottom": "Bottom 20%", "sector_ew": "Sector (equal weight)",
           "sector_cw": "Sector (cap weight)", "sp500": "S&P 500"}
 
 
@@ -144,7 +156,8 @@ def main() -> None:
             summary, growth = summarize(annual)
             for k, df in zip(out, (annual, holdings, summary, growth)):
                 out[k].append(df.assign(model=name)[["model", *df.columns]])
-            print(f"\n{sector} {name}: {label(model)} ({annual['window'].iloc[0]} to {annual['window'].iloc[-1]})")
+            print(f"\n{sector} {name}: {label(model)} ({annual['window'].iloc[0]} to {annual['window'].iloc[-1]}, "
+                  f"top/bottom {annual['n_hold'].iloc[0]} of {annual['companies'].min()}-{annual['companies'].max()})")
             print(summary[["series", "end_value", "cagr", "stdev_annual", "worst_year", "max_drawdown",
                            "years_beat_sector_ew", "years_beat_sp500"]].round(1).to_string(index=False))
         # The universe and its missing returns don't depend on the model, so the last run's list stands for all.
