@@ -1,0 +1,38 @@
+{
+    "Technology":{
+        "First":"B",
+        "Second":"A"
+    },
+    "Healthcare":{
+        "First":"B",
+        "Second":"A"
+    },
+    "Industrials":{
+        "First":"B",
+        "Second":"A"
+    },
+    "Consumer Cyclical":{
+        "First":"B",
+        "Second":"D"
+    },
+    "Consumer Defensive":{
+        "First":"A",
+        "Second":"C"
+    },
+    "Energy":{
+        "First":"C",
+        "Second":"B"
+    },
+    "Utilities":{
+        "First":"B",
+        "Second":"C"
+    },
+    "Basic Materials":{
+        "First":"B",
+        "Second":"A"
+    },
+    "Communication Services":{
+        "First":"A",
+        "Second":"B"
+    }
+}
