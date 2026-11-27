@@ -251,6 +251,61 @@
                 "Direction":"Higher",
                 "Family":"Payout_Growth",
                 "Bottom_If":"COMM_PAYOUT_PS.0 <= 0"
+                },
+            // Book-value growth (Financials core set, 2026-11-25).
+            "BVPS_Growth_1Yr":{
+                "Description":"Book Value per Share Growth (%)",
+                "Formula":"((BVPS.0 - BVPS.1) / BVPS.1 * 100).where((BVPS.0 > 0) & (BVPS.1 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"BVPS.0 <= 0"
+                },
+            "BVPS_CAGR_3Yr":{
+                "Description":"Book Value per Share 3-Year CAGR (%)",
+                "Formula":"(((BVPS.0 / BVPS.3) ** (1/3) - 1) * 100).where((BVPS.0 > 0) & (BVPS.3 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"BVPS.0 <= 0"
+                },
+            "BVPS_CAGR_5Yr":{
+                "Description":"Book Value per Share 5-Year CAGR (%)",
+                "Formula":"(((BVPS.0 / BVPS.5) ** (1/5) - 1) * 100).where((BVPS.0 > 0) & (BVPS.5 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"BVPS.0 <= 0"
+                },
+            "TBVPS_Growth_1Yr":{
+                "Description":"Tangible Book Value per Share Growth (%)",
+                "Formula":"((TBVPS.0 - TBVPS.1) / TBVPS.1 * 100).where((TBVPS.0 > 0) & (TBVPS.1 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"TBVPS.0 <= 0"
+                },
+            "TBVPS_CAGR_3Yr":{
+                "Description":"Tangible Book Value per Share 3-Year CAGR (%)",
+                "Formula":"(((TBVPS.0 / TBVPS.3) ** (1/3) - 1) * 100).where((TBVPS.0 > 0) & (TBVPS.3 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"TBVPS.0 <= 0"
+                },
+            "TBVPS_CAGR_5Yr":{
+                "Description":"Tangible Book Value per Share 5-Year CAGR (%)",
+                "Formula":"(((TBVPS.0 / TBVPS.5) ** (1/5) - 1) * 100).where((TBVPS.0 > 0) & (TBVPS.5 > 0))",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Growth",
+                "Bottom_If":"TBVPS.0 <= 0"
                 }
             },
         "Value":{
@@ -684,6 +739,39 @@
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"Sales_Yield"
+                },
+            // Book yields and dividend yield (Financials core set, 2026-11-25); current price, like the other yields.
+            "B_P_Ind":{
+                "Description":"Book Yield (%): Book Value per Common Share / Price (inverse of P/B); negative for negative book",
+                "Formula":"BVPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Book_Yield"
+                },
+            "B_P_Unv":{
+                "Description":"Book Yield (%): Book Value per Common Share / Price (inverse of P/B); negative for negative book",
+                "Formula":"BVPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Yield"
+                },
+            "TB_P_Ind":{
+                "Description":"Tangible Book Yield (%): Tangible Book Value per Common Share / Price (inverse of P/TBV); negative for negative tangible book",
+                "Formula":"TBVPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Book_Yield"
+                },
+            "TB_P_Unv":{
+                "Description":"Tangible Book Yield (%): Tangible Book Value per Common Share / Price (inverse of P/TBV); negative for negative tangible book",
+                "Formula":"TBVPS / Price * 100",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Book_Yield"
                 }
             },
         "Quality":{
@@ -1086,6 +1174,121 @@
                 "Standardize":"Universe",
                 "Direction":"Higher",
                 "Family":"RD_Intensity"
+                },
+            // Financials core set (2026-11-25): dividend yield, capital, unrealized losses, tangible returns,
+            // efficiency and net interest margin. Balance-sheet ratios rank within industry groups.
+            "Div_YLD":{
+                "Description":"Dividend Yield (%): TTM Common Dividends / Current Market Cap (Payout_YLD adds buybacks)",
+                "Formula":"(COMM_DIV / MKT_CAP * 100).where(MKT_CAP > 0)",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Payout"
+                },
+            "Equity_Assets":{
+                "Description":"Common Equity / Total Assets (%): simple capital ratio",
+                "Formula":"(COMM / ASSETS * 100).where(ASSETS > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Capital",
+                "Bottom_If":"COMM <= 0"
+                },
+            "TCE_TA":{
+                "Description":"Tangible Common Equity / Tangible Assets (%): capital ratio excluding goodwill and intangibles",
+                "Formula":"(TANG_COMM / TANG_ASSETS * 100).where(TANG_ASSETS > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Capital",
+                "Bottom_If":"TANG_COMM <= 0"
+                },
+            "AOCI_Equity":{
+                "Description":"Accumulated Other Comprehensive Income / Common Equity (%): negative = unrealized losses (e.g. on bonds) eating into book",
+                "Formula":"(AOCI / COMM * 100).where(COMM > 0)",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"AOCI",
+                "Bottom_If":"COMM <= 0"
+                },
+            "ROTE":{
+                "Description":"Return on Tangible Common Equity (%): Earnings to Common / Average Tangible Common Equity",
+                "Formula":"ROTE",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"(AVG_TANG_COMM <= 0) & (EARN_COMM <= 0)"
+                },
+            "ROTE_3Yr":{
+                "Description":"Return on Tangible Common Equity 3-Year Average",
+                "Formula":"(ROTE.0 + ROTE.1 + ROTE.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_TANG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_TANG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_TANG_COMM.2 <= 0) & (EARN_COMM.2 <= 0))"
+                },
+            "ROTE_5Yr":{
+                "Description":"Return on Tangible Common Equity 5-Year Average",
+                "Formula":"(ROTE.0 + ROTE.1 + ROTE.2 + ROTE.3 + ROTE.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Universe",
+                "Direction":"Higher",
+                "Family":"Return_on_Capital",
+                "Bottom_If":"((AVG_TANG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_TANG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_TANG_COMM.2 <= 0) & (EARN_COMM.2 <= 0)) | ((AVG_TANG_COMM.3 <= 0) & (EARN_COMM.3 <= 0)) | ((AVG_TANG_COMM.4 <= 0) & (EARN_COMM.4 <= 0))"
+                },
+            "Efficiency":{
+                "Description":"Efficiency Ratio (%): Operating Expenses / Gross Profit (for banks, non-interest expense / net revenue); lower is better",
+                "Formula":"EFF",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Lower",
+                "Family":"Margin",
+                "Bottom_If":"GROSS_PROFIT <= 0"
+                },
+            "Efficiency_3Yr":{
+                "Description":"Efficiency Ratio 3-Year Average; lower is better",
+                "Formula":"(EFF.0 + EFF.1 + EFF.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Lower",
+                "Family":"Margin",
+                "Bottom_If":"(GROSS_PROFIT.0 <= 0) | (GROSS_PROFIT.1 <= 0) | (GROSS_PROFIT.2 <= 0)"
+                },
+            "Efficiency_5Yr":{
+                "Description":"Efficiency Ratio 5-Year Average; lower is better",
+                "Formula":"(EFF.0 + EFF.1 + EFF.2 + EFF.3 + EFF.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Lower",
+                "Family":"Margin",
+                "Bottom_If":"(GROSS_PROFIT.0 <= 0) | (GROSS_PROFIT.1 <= 0) | (GROSS_PROFIT.2 <= 0) | (GROSS_PROFIT.3 <= 0) | (GROSS_PROFIT.4 <= 0)"
+                },
+            "NII_Assets":{
+                "Description":"Net Interest Income / Average Total Assets (%): net interest margin proxy",
+                "Formula":"NIM",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Interest_Margin"
+                },
+            "NII_Assets_3Yr":{
+                "Description":"Net Interest Income / Average Total Assets, 3-Year Average",
+                "Formula":"(NIM.0 + NIM.1 + NIM.2) / 3",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Interest_Margin"
+                },
+            "NII_Assets_5Yr":{
+                "Description":"Net Interest Income / Average Total Assets, 5-Year Average",
+                "Formula":"(NIM.0 + NIM.1 + NIM.2 + NIM.3 + NIM.4) / 5",
+                "Rounding":"3",
+                "Standardize":"Industry_Group",
+                "Direction":"Higher",
+                "Family":"Interest_Margin"
                 }
             },
         "Sentiment":{
@@ -1981,6 +2184,84 @@
             "Source":"AnalystGrades",
             "API":"12",
             "Formula":"None",
+            "Rounding":"None"
+        },
+        // Inputs for the Financials metrics (book value, capital, net interest income, efficiency), added 2026-11-25.
+        "GW_INTANG":{
+            "Description":"Goodwill and Intangible Assets",
+            "Source":"BS",
+            "API":"goodwillAndIntangibleAssets",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "AOCI":{
+            "Description":"Accumulated Other Comprehensive Income (Loss), incl. unrealized gains/losses on available-for-sale securities",
+            "Source":"BS",
+            "API":"accumulatedOtherComprehensiveIncomeLoss",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "NII":{
+            "Description":"Net Interest Income (TTM)",
+            "Source":"IS",
+            "API":"netInterestIncome",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "OPEX":{
+            "Description":"Operating Expenses excl. Cost of Revenue (TTM); for banks, non-interest expense",
+            "Source":"IS",
+            "API":"operatingExpenses",
+            "Formula":"/ 1_000_000",
+            "Rounding":"None"
+        },
+        "TANG_COMM":{
+            "Description":"Tangible Common Equity: Common Equity less Goodwill and Intangibles",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"COMM - GW_INTANG",
+            "Rounding":"None"
+        },
+        "AVG_TANG_COMM":{
+            "Description":"Average Tangible Common Equity",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(TANG_COMM.0 + TANG_COMM.1) / 2",
+            "Rounding":"None"
+        },
+        "TANG_ASSETS":{
+            "Description":"Tangible Assets: Total Assets less Goodwill and Intangibles",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"ASSETS - GW_INTANG",
+            "Rounding":"None"
+        },
+        "TBVPS":{
+            "Description":"Tangible Book Value Per Common Share",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"TANG_COMM / SHARES_END",
+            "Rounding":"None"
+        },
+        "ROTE":{
+            "Description":"Return on Tangible Common Equity (%)",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(EARN_COMM / AVG_TANG_COMM * 100).where(AVG_TANG_COMM > 0)",
+            "Rounding":"None"
+        },
+        "EFF":{
+            "Description":"Efficiency Ratio (%): Operating Expenses / Gross Profit (for banks, non-interest expense / net revenue)",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(OPEX / GROSS_PROFIT * 100).where(GROSS_PROFIT > 0)",
+            "Rounding":"None"
+        },
+        "NIM":{
+            "Description":"Net Interest Income / Average Total Assets (%), a net interest margin proxy",
+            "Source":"Formula",
+            "API":"None",
+            "Formula":"(NII / AVG_ASSETS * 100).where(AVG_ASSETS > 0)",
             "Rounding":"None"
         }
     }

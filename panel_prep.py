@@ -50,9 +50,11 @@ DIRECTION_OPTIONS = ("Higher", "Lower", "None")
 # Columns the panel adds in code rather than metrics.JSON (FMP_Financial._get_metrics).
 META_COLUMNS = ("Period", "Ticker", "_actual_period_end.D", "_offset_days.D")
 
-# Sectors (FMP taxonomy, Sector.D) left out of the analysis: bank, insurer and
-# REIT accounts don't fit the EBITDA / cash-flow / capex / leverage metrics.
-EXCLUDED_SECTORS = ("Financial Services", "Real Estate")
+# Sectors (FMP taxonomy, Sector.D) left out of the analysis: REIT accounts don't
+# fit the EBITDA / cash-flow / capex / leverage metrics. Financial Services was
+# excluded too until 2026-11-27, when its own metrics (book yields, capital
+# ratios, AOCI, ROTE, efficiency, net interest margin) were added to metrics.JSON.
+EXCLUDED_SECTORS = ("Real Estate",)
 # Tickers left out of the analysis because FMP's sector looks wrong for them:
 # TWX (Time Warner) is tagged Technology / Media & Entertainment; to be
 # re-assigned to another sector later.

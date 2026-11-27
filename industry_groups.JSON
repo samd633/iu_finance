@@ -74,5 +74,26 @@
                           "Trucking"],
         "Business_Services":["Specialty Business Services", "Waste Management", "Consulting Services",
                              "Staffing & Employment Services"]
+    },
+    // Financial Services (2026-11-27): grouped by balance-sheet type, since the capital,
+    // AOCI, efficiency and net-interest metrics rank within industry group.
+    // Banks: deposit-funded lenders. Tickers: the custody banks (STT, NTRS in FMP
+    // Asset Management; BNY in Banking & Investment Services) and the card and
+    // consumer lenders (FMP Credit Services: AXP, COF, DFS, SYF, SLM, NAVI, BFH).
+    // Insurance: insurers and the insurance brokers (as in GICS). Tickers: PFG
+    // (Principal, life and retirement insurer; FMP Asset Management).
+    // Capital_Markets: asset managers, broker-dealers and investment banks.
+    // Payments_Data: payment networks and processors (the rest of Credit Services)
+    // with the exchanges and data providers, both asset-light fee businesses.
+    "Financial Services":{
+        "Banks":["Banks - Diversified", "Banks - Regional"],
+        "Insurance":["Insurance - Life", "Insurance - Property & Casualty", "Insurance - Diversified",
+                     "Insurance - Reinsurance", "Insurance - Brokers"],
+        "Capital_Markets":["Asset Management", "Asset Management - Bonds", "Financial - Capital Markets",
+                           "Investment - Banking & Investment Services"],
+        "Payments_Data":["Financial - Credit Services", "Financial - Data & Stock Exchanges"],
+        "Tickers":{"STT":"Banks", "NTRS":"Banks", "BNY":"Banks",
+                   "AXP":"Banks", "COF":"Banks", "DFS":"Banks", "SYF":"Banks", "SLM":"Banks",
+                   "NAVI":"Banks", "BFH":"Banks", "PFG":"Insurance"}
     }
 }

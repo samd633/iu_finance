@@ -64,8 +64,10 @@ def main() -> None:
         ic = per.apply(lambda g: g[r].corr(g[y], method="spearman"))
         ic_actual = per.apply(lambda g: g.loc[g[f] == 0, r].corr(g.loc[g[f] == 0, y], method="spearman"))
         # Median (not mean) return per bucket: a few +500% winners would dominate means.
-        by_bucket = d.groupby([period, d[r].round()])[prep.target].median().unstack()
-        q = by_bucket.mean().reindex([1.0, 2.0, 3.0, 4.0, 5.0])
+        # reindex: a metric missing for most of a sector (e.g. R&D for Financials) can lack the end buckets.
+        by_bucket = (d.groupby([period, d[r].round()])[prep.target].median().unstack()
+                     .reindex(columns=[1.0, 2.0, 3.0, 4.0, 5.0]))
+        q = by_bucket.mean()
         rows.append({
             "metric": m, "group": group_of[m], "direction": directions[m], "bottom_if": rules.get(m, ""),
             "mean_ic": ic.mean(), "nw_t": nw_t(ic), "pct_pos": (ic > 0).mean(),
