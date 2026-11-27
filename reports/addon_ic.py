@@ -1,5 +1,5 @@
 """
-Add-on test: can a Value or Momentum signal improve a candidate model?
+Add-on test: can a Value or Momentum (or other) signal improve a candidate model?
 
 Each of the report sector's models in models.JSON is held fixed in turn. Each
 add-on is one more metric added to its score with weight w, on the same scale
@@ -7,9 +7,20 @@ as the model's own metric weights (1 = a full-weight metric, 0.5 = half):
 
     Score = sum(weight x bucket) over the model's metrics + w x add-on bucket
 
-Add-ons are every ranked Value and Momentum metric, as configured and reversed
-("~"), alone or one Value with one Momentum metric (each at weight w), leaving
-out metrics of a family the model already holds.
+Add-ons are every ranked metric of the ADDON_GROUPS categories (default
+Value,Momentum), as configured and reversed ("~"), alone or one metric of the
+first group with one of the second (each at weight w), leaving out metrics of a
+family the model already holds.
+
+A model already at MAX_METRICS (half weights count as metrics) swaps instead of
+adding: a single add-on replaces the model's lowest-weight metric (first of
+ties), and pairs are skipped. The comparison is still against the full model.
+
+Environment:
+    REPORT_SECTOR="Energy"           sector (default Technology)
+    ADDON_GROUPS=Sentiment,Momentum  metrics.JSON categories to draw add-ons from
+    ADDON_MODELS=first               only the sector's #1 model in model_choices.JSON
+                                     ("second" for #2, or letters, e.g. "A,C"; default all)
 
 The question for each add-on is whether it beats the base model, so the key
 statistic is the paired Newey-West t of the quarterly IC difference
@@ -24,6 +35,8 @@ Run from the project root:
 Writes CSVs to reports/<sector>_addon_ic_<end period>/ (git-ignored), each with
 a "model" column naming the base model.
 """
+import json
+import os
 import sys
 from pathlib import Path
 
@@ -41,7 +54,9 @@ from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import Model, bucket as model_bucket, label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
-ADDON_GROUPS = ("Value", "Momentum")
+ADDON_GROUPS = tuple(g.strip() for g in os.environ.get("ADDON_GROUPS", "Value,Momentum").split(",") if g.strip())
+ADDON_MODELS = os.environ.get("ADDON_MODELS", "").strip()
+MAX_METRICS = 5  # the user's cap on metrics per model (half-weight metrics count)
 WEIGHTS = (1.0, 0.5)
 TOP_QUARTERLY = 5  # add-on models per base model whose quarterly IC is written out
 
@@ -50,6 +65,13 @@ def main() -> None:
     models = sector_models(SECTORS[0])
     if not models:
         sys.exit(f"No models for {SECTORS[0]} in models.JSON.")
+    if ADDON_MODELS:
+        if ADDON_MODELS.lower() in ("first", "second"):
+            choices = json.loads((ROOT / "model_choices.JSON").read_text(encoding="utf-8"))
+            keep = [choices[SECTORS[0]][ADDON_MODELS.capitalize()]]
+        else:
+            keep = [x.strip() for x in ADDON_MODELS.split(",") if x.strip()]
+        models = {k: models[k] for k in keep}
     prep = PanelPrep(sectors=SECTORS, end_period=END_PERIOD)
     d = prep.prepare()
     y_col = f"{prep.target.removesuffix('.Y')}.R.Y"
@@ -82,7 +104,9 @@ def main() -> None:
         summaries.append(out); bases.append(base_row); all_folds.append(folds)
         wf_summaries.append(wf_summary); quarterlies.append(quarterly)
 
-    dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_addon_ic_{END_PERIOD}"
+    suffix = "" if ADDON_GROUPS == ("Value", "Momentum") else "_" + "_".join(g.lower() for g in ADDON_GROUPS)
+    suffix += f"_{ADDON_MODELS.lower().replace(',', '')}" if ADDON_MODELS else ""
+    dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_addon_ic_{END_PERIOD}{suffix}"
     dest.mkdir(exist_ok=True)
     pd.concat(summaries).round(4).to_csv(dest / "addon_summary.csv", index=False)
     pd.DataFrame(bases).round(4).to_csv(dest / "addon_base.csv", index=False)
@@ -93,13 +117,23 @@ def main() -> None:
 
 
 def test_model(name: str, model: Model, d, n, y, period, periods, pidx, train, test, all_addons, cache, family_of):
-    base = sum(v.weight * model_bucket(d, v, n).to_numpy(float) for v in model)
+    parts = [v.weight * model_bucket(d, v, n).to_numpy(float) for v in model]
+    base = sum(parts)
     held = {v.family for v in model}
     addons = {grp: [m for m in ms if family_of.get(m.lstrip("~")) not in held] for grp, ms in all_addons.items()}
     sets = [(a,) for grp in ADDON_GROUPS for a in addons[grp]]
-    sets += [(v, m) for v in addons["Value"] for m in addons["Momentum"]]
+    if len(ADDON_GROUPS) == 2:
+        g1, g2 = ADDON_GROUPS
+        sets += [(a, b) for a in addons[g1] for b in addons[g2]]
+    # At the cap, a single add-on swaps out the lowest-weight metric; pairs would need two swaps.
+    drop = None
+    if len(model) >= MAX_METRICS:
+        drop = min(range(len(model)), key=lambda i: model[i].weight)
+        sets = [s for s in sets if len(s) == 1]
+        print(f"{name} has {len(model)} metrics: each add-on replaces {model[drop].key}")
+    start = base if drop is None else base - parts[drop]
     models = [(s, w) for s in sets for w in WEIGHTS]
-    scores = np.stack([base] + [base + w * sum(cache[m] for m in s) for s, w in models])
+    scores = np.stack([base] + [start + w * sum(cache[m] for m in s) for s, w in models])
 
     ic = np.empty((len(scores), len(periods)))
     for j, p in enumerate(periods):
@@ -111,7 +145,8 @@ def test_model(name: str, model: Model, d, n, y, period, periods, pidx, train, t
     out = pd.DataFrame({
         "model": name,
         "addon": [" + ".join(s) for s, _ in models],
-        "kind": ["Value + Momentum" if len(s) == 2 else ("Value" if s[0] in addons["Value"] else "Momentum")
+        "replaces": "" if drop is None else model[drop].key,
+        "kind": [" + ".join(ADDON_GROUPS) if len(s) == 2 else next(g for g in ADDON_GROUPS if s[0] in addons[g])
                  for s, _ in models],
         "weight": [w for _, w in models],
         "full_ic": ic[1:].mean(axis=1),
