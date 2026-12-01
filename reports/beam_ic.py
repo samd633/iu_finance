@@ -55,6 +55,8 @@ horizon versions (ROIC_3Yr, ROIC_5Yr, ...); the rest of their families stays.
 BEAM_REQUIRE_FAMILIES=Payout keeps only models holding a metric from one of
 those families (suffix ".._req_<family>"). BEAM_MAX_SIZE=4 caps models at 4
 metrics (default 5; suffix ".._max<k>").
+BEAM_EXCLUDE_TAG=fin_fit names the output folder ".._fin_fit" in place of the "_no_.." list.
+BEAM_FLIP_FAMILIES=Return_on_Capital also tries those families flipped ("~"; suffix ".._flip_<family>").
 BEAM_MIN_SINGLE_T=0.5 screens out options whose own NW t on the search's
 window (full sample, holdout training, each fold's training) is below 0.5, in
 the direction the option ranks; either direction of a flipped family can pass.
@@ -84,7 +86,12 @@ from panel_prep import PanelPrep  # noqa: E402
 BEAM_WIDTH = 5
 MAX_SIZE_DEFAULT = 5
 MAX_SIZE = int(os.environ.get("BEAM_MAX_SIZE", MAX_SIZE_DEFAULT))  # e.g. BEAM_MAX_SIZE=4 stops after step 4
-FLIP_FAMILIES = ("Investment", "Leverage", "RD_Intensity", "ST_Momentum", "LT_Momentum")
+FLIP_FAMILIES_DEFAULT = ("Investment", "Leverage", "RD_Intensity", "ST_Momentum", "LT_Momentum")
+# Extra families tried flipped too, e.g. BEAM_FLIP_FAMILIES=Return_on_Capital,EPS_Growth (comma-separated;
+# suffix ".._flip_<family>"), for a sector where they reliably predict the opposite way.
+EXTRA_FLIP_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_FLIP_FAMILIES", "").split(",")
+                            if f.strip() and f.strip() not in FLIP_FAMILIES_DEFAULT)
+FLIP_FAMILIES = FLIP_FAMILIES_DEFAULT + EXTRA_FLIP_FAMILIES
 HALF_WEIGHT = os.environ.get("BEAM_HALF_WEIGHT", "0") == "1"
 WEIGHTS = (1.0, 0.5) if HALF_WEIGHT else (1.0,)
 # Families left out of the search, e.g. BEAM_EXCLUDE_FAMILIES=Leverage (comma-separated).
@@ -92,6 +99,8 @@ EXCLUDE_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_EXCLUDE_FAMILIE
 # Metrics left out of the search, e.g. BEAM_EXCLUDE_METRICS=ROIC,Asset_G_Rate (comma-separated): each name
 # also drops its horizon versions (ROIC -> ROIC_3Yr, ROIC_5Yr) and flipped versions; the rest of the family stays.
 EXCLUDE_METRICS = tuple(m.strip() for m in os.environ.get("BEAM_EXCLUDE_METRICS", "").split(",") if m.strip())
+# Folder tag in place of the "_no_<family>" list when that list is long, e.g. BEAM_EXCLUDE_TAG=fin_fit.
+EXCLUDE_TAG = os.environ.get("BEAM_EXCLUDE_TAG", "").strip()
 # Families a model must draw on, e.g. BEAM_REQUIRE_FAMILIES=Payout: every model searched holds at least one
 # metric from one of them (the starting pairs must, and growing a model keeps it).
 REQUIRE_FAMILIES = tuple(f.strip() for f in os.environ.get("BEAM_REQUIRE_FAMILIES", "").split(",") if f.strip())
@@ -371,8 +380,11 @@ def main() -> None:
         "wf_folds": len(folds), "wf_test": f"{folds['test'].iloc[0][:6]}-{folds['test'].iloc[-1][-6:]}",
     }])
 
-    suffix = (("_half" if HALF_WEIGHT else "") + "".join(f"_no_{f.lower()}" for f in EXCLUDE_FAMILIES + EXCLUDE_METRICS)
+    excluded = (f"_{EXCLUDE_TAG}" if EXCLUDE_TAG
+                else "".join(f"_no_{f.lower()}" for f in EXCLUDE_FAMILIES + EXCLUDE_METRICS))
+    suffix = (("_half" if HALF_WEIGHT else "") + excluded
               + "".join(f"_req_{f.lower()}" for f in REQUIRE_FAMILIES)
+              + "".join(f"_flip_{f.lower()}" for f in EXTRA_FLIP_FAMILIES)
               + ("" if MAX_SIZE == MAX_SIZE_DEFAULT else f"_max{MAX_SIZE}")
               + ("" if MIN_SINGLE_T is None else f"_min_t{MIN_SINGLE_T:g}"))
     dest = Path(__file__).resolve().parent / f"{SECTOR_SLUG}_beam_ic_{END_PERIOD}{suffix}"
