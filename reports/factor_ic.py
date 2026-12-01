@@ -12,39 +12,22 @@ Run from the project root:
     python reports/factor_ic.py
 for Technology; set REPORT_SECTOR for another sector (PowerShell:
 $env:REPORT_SECTOR = "Healthcare"; bash: REPORT_SECTOR=Healthcare python ...).
-The same variable selects the sector in combo_ic.py and addon_ic.py.
+The same variable selects the sector in the other single-sector reports (common.py).
 Writes CSVs to reports/<sector>_factor_ic_<end period>/ (CSV files are
 git-ignored; rerun to regenerate them).
 """
-import os
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from common import END_PERIOD, SECTOR_SLUG, SECTORS, SIG_T, nw_t  # noqa: E402
 from metrics_cfg import load_metrics_cfg  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
-
-SECTORS = [os.environ.get("REPORT_SECTOR", "Technology")]
-# Output-folder prefix: "consumer_cyclical" for Consumer Cyclical.
-SECTOR_SLUG = "_".join(SECTORS).lower().replace(" ", "_")
-END_PERIOD = "2025Q2"
-NW_LAGS = 3
-SIG_T = 2.0
-
-
-def nw_t(x: pd.Series, lags: int = NW_LAGS) -> float:
-    """Newey-West t-stat of the mean of x."""
-    x = x.dropna().to_numpy(float)
-    n, e = len(x), x - x.mean()
-    s = e @ e / n
-    for lag in range(1, lags + 1):
-        s += 2 * (1 - lag / (lags + 1)) * (e[lag:] @ e[:-lag]) / n
-    return x.mean() / np.sqrt(s / n)
 
 
 def main() -> None:

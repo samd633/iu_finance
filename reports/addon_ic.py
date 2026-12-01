@@ -27,7 +27,7 @@ statistic is the paired Newey-West t of the quarterly IC difference
 (add-on model minus base), Bonferroni-adjusted for the number of add-on models
 tried. Results are reported on the full sample, by era, on the holdout split,
 and in walk-forward testing: each fold picks the add-on with the best training
-paired t (none unless it exceeds combo_ic.NESTED_T) and scores it on the next
+paired t (none unless it exceeds common.NESTED_T) and scores it on the next
 year.
 
 Run from the project root:
@@ -47,9 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, SECTORS, TRAIN_END,  # noqa: E402
-                      WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t_rows, spearman_rows)
-from factor_ic import SECTOR_SLUG, nw_t  # noqa: E402
+from common import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, SECTOR_SLUG, SECTORS, TRAIN_END,  # noqa: E402
+                    WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t, nw_t_rows, spearman_rows)
 from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import Model, bucket as model_bucket, label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402

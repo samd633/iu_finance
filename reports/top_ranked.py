@@ -5,8 +5,7 @@ in the latest complete quarter of the panel.
 A quarter is complete when at least COMPLETE_SHARE of the previous quarter's
 in-index companies have reported it; the newest quarter is usually still being
 filed, and ranking a half-reported quarter would compare companies against a
-partial sector. No forward return is needed, so this runs past combo_ic's
-END_PERIOD.
+partial sector. No forward return is needed, so this runs past common.END_PERIOD.
 
 Scores are each model's weighted average bucket (models_cfg.score): each metric's
 bucket (1 = best, missing values filled as in PanelPrep.fill_missing, reversed
@@ -16,7 +15,7 @@ better. Ties share a rank, and every company tied at the cut-off is kept.
 Run from the project root:
     python reports/top_ranked.py
 Writes reports/<sector>_top_ranked_<period>/top_ranked.csv for every sector in
-models.JSON, one block of rows per model (git-ignored, like the other report CSVs). Company names come
+models.JSON (or only REPORT_SECTOR when it is set), one block of rows per model (git-ignored, like the other report CSVs). Company names come
 from the FMP profile endpoint (cached by fmp_call).
 """
 import sys
@@ -29,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fmp_call import API_KEY, FMP_BASE, _get_json  # noqa: E402
+from common import report_sectors, slug  # noqa: E402
 from models_cfg import Model, bucket, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
@@ -81,10 +81,11 @@ def rank_sector(sector: str, models: dict[str, Model]) -> pd.DataFrame:
 
 
 def main() -> None:
-    for sector, models in load_models().items():
+    all_models = load_models()
+    for sector in report_sectors(all_models):
+        models = all_models[sector]
         top = rank_sector(sector, models)
-        slug = sector.lower().replace(" ", "_")
-        dest = Path(__file__).resolve().parent / f"{slug}_top_ranked_{top['period'].iloc[0]}"
+        dest = Path(__file__).resolve().parent / f"{slug(sector)}_top_ranked_{top['period'].iloc[0]}"
         dest.mkdir(exist_ok=True)
         top.round(4).to_csv(dest / "top_ranked.csv", index=False)
         for name, g in top.groupby("model", sort=False):

@@ -3,7 +3,7 @@ Candidate-model results: the IC of each of the report sector's models in models.
 
 Each model's score is its weighted average bucket (models_cfg.score); its IC is
 the quarterly Spearman correlation of the score with the forward-return bucket,
-as in combo_ic. Reported per model: full-sample IC and Newey-West t, the share of
+as in beam_ic. Reported per model: full-sample IC and Newey-West t, the share of
 quarters with IC > 0, the worst paired t against each model with one metric
 left out (the nested rule; weights of the rest unchanged), the holdout split
 (training to TRAIN_END, test after the GAP_QUARTERS gap), IC by era and the
@@ -12,7 +12,7 @@ model uses it, and how alike the models are.
 
 The models were chosen after looking at these same quarters, so these are
 in-sample results; the holdout and walk-forward tests of the searches that found
-them (combo_ic, beam_ic) are the out-of-sample evidence.
+them (beam_ic, addon_ic) are the out-of-sample evidence.
 
 Run from the project root (REPORT_SECTOR picks the sector, as for the other reports):
     python reports/model_ic.py
@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import END_PERIOD, ERAS, GAP_QUARTERS, TRAIN_END, nw_t_rows, spearman_rows  # noqa: E402
-from factor_ic import SECTOR_SLUG, SECTORS  # noqa: E402
+from common import (END_PERIOD, ERAS, GAP_QUARTERS, SECTOR_SLUG, SECTORS, TRAIN_END,  # noqa: E402
+                    nw_t_rows, spearman_rows)
 from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import Var, label, score, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402

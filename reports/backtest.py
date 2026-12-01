@@ -31,7 +31,7 @@ in-sample illustration of the model, not an out-of-sample test.
 Run from the project root:
     python reports/backtest.py
 Writes reports/<sector>_backtest_<last start year>/ for every sector in
-models.JSON, one row set per model (column "model"; git-ignored, like the other
+models.JSON (or only REPORT_SECTOR when it is set), one row set per model (column "model"; git-ignored, like the other
 report CSVs).
 """
 import sys
@@ -45,6 +45,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fmp_call import _fetch_daily_prices  # noqa: E402
+from common import report_sectors, slug  # noqa: E402
 from models_cfg import Model, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
 
@@ -148,7 +149,9 @@ def summarize(annual: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def main() -> None:
-    for sector, models in load_models().items():
+    all_models = load_models()
+    for sector in report_sectors(all_models):
+        models = all_models[sector]
         panels = load_sector(sector)
         out = {k: [] for k in ("annual", "holdings", "summary", "growth")}
         for name, model in models.items():
@@ -162,8 +165,7 @@ def main() -> None:
                            "years_beat_sector_ew", "years_beat_sp500"]].round(1).to_string(index=False))
         # The universe and its missing returns don't depend on the model, so the last run's list stands for all.
         print("missing returns:", missing["reason"].str.split().str[0].value_counts().to_dict() if len(missing) else {})
-        slug = sector.lower().replace(" ", "_")
-        dest = Path(__file__).resolve().parent / f"{slug}_backtest_{annual['start'].iloc[-1].year}"
+        dest = Path(__file__).resolve().parent / f"{slug(sector)}_backtest_{annual['start'].iloc[-1].year}"
         dest.mkdir(exist_ok=True)
         for k, frames in out.items():
             pd.concat(frames).round(3).to_csv(dest / f"backtest_{k}.csv", index=False)

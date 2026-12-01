@@ -16,7 +16,7 @@ over the sectors with equal weight, and the key statistic is the Newey-West t of
 that pooled gain, Bonferroni-adjusted for the number of add-ons tried. Results
 are also given by era, on the holdout split, sector by sector, and in
 walk-forward testing: each fold picks the add-on with the best pooled training t
-(none unless it exceeds combo_ic.NESTED_T) and scores it on the next year.
+(none unless it exceeds common.NESTED_T) and scores it on the next year.
 
 Run from the project root:
     ADDON_GROUPS=Sentiment python reports/addon_pooled_ic.py
@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, TRAIN_END,  # noqa: E402
-                      WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t_rows, spearman_rows)
+from common import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, TRAIN_END,  # noqa: E402
+                    WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t_rows, spearman_rows)
 from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import bucket as model_bucket, label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402

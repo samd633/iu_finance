@@ -33,7 +33,7 @@ horizon: trend-following vs reversal) are also tried flipped ("~"
 prefix, same family): actual ranks reversed, filled ranks (middle, or bottom
 under Bottom_If) left as filled.
 
-Three uses of that search, as in combo_ic.py (same split, gap and folds):
+Three uses of that search (split, gap and folds from common.py):
   - Holdout: search on TRAIN_END and earlier, report the later test window.
   - Walk-forward: the whole search is rerun on everything up to each
     year-end from WF_FIRST_TRAIN_END and the best model after each step is
@@ -76,9 +76,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from combo_ic import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, NESTED_T_ALTERNATIVES,  # noqa: E402
-                      TRAIN_END, WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t_rows, spearman_rows)
-from factor_ic import SECTOR_SLUG, SECTORS, nw_t  # noqa: E402
+from common import (END_PERIOD, ERAS, GAP_QUARTERS, NESTED_T, NESTED_T_ALTERNATIVES, SECTOR_SLUG,  # noqa: E402
+                    SECTORS, TRAIN_END, WF_FIRST_TRAIN_END, WF_STEP, bonferroni_t, nw_t, nw_t_rows,
+                    spearman_rows)
 from metrics_cfg import load_metrics_cfg  # noqa: E402
 from models_cfg import label as model_label, sector_models  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402

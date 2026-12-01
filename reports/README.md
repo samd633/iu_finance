@@ -1,24 +1,72 @@
 # Reports
 
-Analyses of the prepared panel (`panel_prep.PanelPrep`). Scripts are run from
-the project root; each writes its CSV outputs to a subfolder here. CSVs are
-git-ignored, so rerun a script to regenerate them. Each sector's chosen (candidate)
-models are kept in `models.JSON` at the project root (loaded by `models_cfg.py`);
-model_ic, addon_ic, top_ranked, backtest and beam_ic read them from there.
+Analyses of the prepared panel (`panel_prep.PanelPrep`). Run from the project
+root; each script writes CSVs to a subfolder here. The CSVs are git-ignored, so
+rerun a script to regenerate them. Shared windows and statistics are in
+`common.py`; settings (`REPORT_SECTOR`, `BEAM_*`, `ADDON_*`) are listed in the
+top-level README.
 
-| Report | Script | Output folder | Published version |
-|---|---|---|---|
-| Tech Factor Signals: IC of each ranked metric vs the 1-year forward return rank (Technology, 2011Q4–2025Q2) | `python reports/factor_ic.py` | `technology_factor_ic_2025Q2/` | https://claude.ai/artifact/5RAP82dr97cVWoipP7TvmW (2026-10-11, commit a4f2fd5) |
-| Tech Metric Rankings: every metric ranked within its category (Growth, Quality, Value, Momentum) by mean IC or Newey-West t over all quarters (Technology, 2011Q4–2025Q2), with first- vs second-half IC, cumulative IC over time and a sortable table of all 74 metrics | `python reports/factor_ic.py` | `technology_factor_ic_2025Q2/` | https://claude.ai/artifact/HJs2V32pDWkbRWcwcn6W57 (2026-11-07) |
-| Tech Candidate Model Results: models A–D from `models.JSON` (full-sample, holdout and era IC, nested check, each metric's own IC, model similarity), today's top-ranked companies, the annual top-10 backtest and the value/momentum add-on test for each model | `python reports/model_ic.py`, then `addon_ic.py`, `top_ranked.py`, `backtest.py` | `technology_model_ic_2025Q2/` and the folders below | https://claude.ai/artifact/67a471YTnZZcy9U7Qkon3t (2026-11-11; the earlier Quality + Growth search is kept at the bottom of the page) |
-| Tech Quality + Growth Models (earlier search): IC of every 1–2 Quality x 1–2 Growth metric combination (Technology, 2011Q4–2025Q2); walk-forward size choice, nested rule, holdout 2011Q4–2020Q4 / 2021Q4–2025Q2, full-sample final picks. Technology includes the companies moved in by `panel_prep.SECTOR_OVERRIDES` (Alphabet, Meta, Cerner, Xerox, Paychex, The Trade Desk and others; re-run 2026-10-28, chosen models unchanged). Methodology: `Technology_Combo_Model_Methodology.docx` (`python reports/methodology_doc/make_doc.py`) | `python reports/combo_ic.py` | `technology_combo_ic_2025Q2/` | Background section of https://claude.ai/artifact/67a471YTnZZcy9U7Qkon3t (2026-11-01 run on the 2026-10-31 panel) |
-| Value + Momentum Add-ons: does adding a value or momentum metric (as configured or reversed, alone or one of each, full or half weight; families the model already holds left out) improve each of the sector's models? Paired IC gain, adjusted t, eras, holdout and walk-forward; one `model` column | `python reports/addon_ic.py` | `<sector>_addon_ic_2025Q2/` | Tech: add-on section of https://claude.ai/artifact/67a471YTnZZcy9U7Qkon3t (2026-11-11) |
-| Tech Beam-Search Models: top-5 beam over all four categories (pairs, then a 3rd and a 4th metric), one metric per family, equal weight per metric, investment and leverage also tried flipped, nested rule against every smaller model; holdout, walk-forward (search rerun per fold) and full-sample final models (Technology, 2011Q4–2025Q2). `BEAM_HALF_WEIGHT=1` for the 1/2-weight variant | `python reports/beam_ic.py` | `technology_beam_ic_2025Q2/` | https://claude.ai/artifact/FuT7KWxs88FYBZTwLVjR4y (2026-11-07) |
-| Healthcare Factor Signals: IC of each ranked metric vs the 1-year forward return rank (Healthcare, 2011Q4–2025Q2) | `REPORT_SECTOR=Healthcare python reports/factor_ic.py` | `healthcare_factor_ic_2025Q2/` | in the Healthcare models dashboard below ("Every metric on its own") |
-| Healthcare Quality + Growth Models: same test as Tech; chosen ROIC + FCF_Payout_Ratio_3Yr \| Asset_G_Rate_5Yr (top) and ROIC \| Asset_G_Rate_5Yr (second) | `REPORT_SECTOR=Healthcare python reports/combo_ic.py` | `healthcare_combo_ic_2025Q2/` | https://claude.ai/artifact/ABi2W7hTiz6DbtC2n3bT3A (2026-11-01, re-run on the 2026-10-31 panel) |
-| Consumer Cyclical Factor Signals: IC of each ranked metric vs the 1-year forward return rank (Consumer Cyclical, 2011Q4–2025Q2; packaging makers moved to Basic Materials, DoorDash moved in) | `REPORT_SECTOR="Consumer Cyclical" python reports/factor_ic.py` | `consumer_cyclical_factor_ic_2025Q2/` | in the Consumer Cyclical models dashboard below ("Every metric on its own") |
-| Consumer Cyclical Quality + Growth Models: same test as Tech, with payout yield and payout ratios as one family; chosen Payout_YLD \| EPS_Growth_1Yr + Inv_Rate (top) and Payout_YLD \| Inv_Rate (second); no value or momentum add-on helps either. Methodology: `Consumer_Cyclical_Combo_Model_Methodology.docx` | `REPORT_SECTOR="Consumer Cyclical" python reports/combo_ic.py` | `consumer_cyclical_combo_ic_2025Q2/` | https://claude.ai/artifact/GSzwGcwmsD2TzKjiyAT9RK (2026-11-01) |
-| Industrials Factor Signals: IC of each ranked metric vs the 1-year forward return rank (Industrials, 2011Q4–2025Q2; building-products makers moved in from Basic Materials) | `REPORT_SECTOR=Industrials python reports/factor_ic.py` | `industrials_factor_ic_2025Q2/` | in the Industrials models dashboard below ("Every metric on its own") |
-| Industrials Quality + Growth Models: same test as Tech; chosen EBITDA_MGN_5Yr + FCF_Payout_Ratio_5Yr \| Asset_G_Rate_3Yr (top) and EBITDA_MGN_5Yr + Payout_YLD_5Yr \| EPS_Growth_1Yr + Asset_G_Rate (second); payout and valuation yields reversed after 2020, so lower confidence; no value or momentum add-on helps either. Methodology: `Industrials_Combo_Model_Methodology.docx` | `REPORT_SECTOR=Industrials python reports/combo_ic.py` | `industrials_combo_ic_2025Q2/` | https://claude.ai/artifact/7zs8PtMDLKE46hgvYnZyjB (2026-10-31) |
-| Top-ranked companies: the top 20 in-index companies (ties at 20th kept) of each sector under each of its models in `models.JSON`, in the latest quarter nearly all companies have reported (2026Q2), with industry group, score and each metric's value and bucket | `python reports/top_ranked.py` | `<sector>_top_ranked_<period>/` | "Top-ranked companies now" section of each sector's models dashboard (2026-11-01) |
-| Backtest: each of a sector's models in `models.JSON`, top 10 and bottom 10 companies (equal weight, rebalanced each 31 March on Q4 data) against the sector (equal and cap weight) and the S&P 500 (SPY), total returns Mar 2012–Mar 2026; in-sample (models chosen on the same years); acquired companies held to their last close, unfiled ones left out (backtest_missing.csv) | `python reports/backtest.py` | `<sector>_backtest_<last start year>/` | "Backtest" section of each sector's models dashboard (2026-11-01) |
+## Scripts
+
+| Script | What it does | Output folder |
+|---|---|---|
+| `factor_ic.py` | IC of every ranked metric on its own vs the 1-year forward return rank: mean IC, Newey-West t, share of positive quarters, IC on unfilled ranks, median return per quintile, correlations of the significant metrics | `<sector>_factor_ic_2025Q2/` |
+| `beam_ic.py` | Beam search for 2-5 metric models: top 5 kept at each step, one metric per family, nested rule (a model must beat every smaller model it contains), some families also tried reversed. Run three ways: holdout (search to 2020Q4, test 2021Q4-2025Q2), walk-forward (search rerun each year from 2015Q4), full sample | `<sector>_beam_ic_2025Q2[_options]/` |
+| `addon_ic.py` | Each model in `models.JSON` held fixed; one more metric (or a pair) added at weight 1 or 1/2; paired IC gain, adjusted t, eras, holdout, walk-forward. A model at the 5-metric cap swaps its lowest-weight metric instead | `<sector>_addon_ic_2025Q2[_groups][_models]/` |
+| `addon_pooled_ic.py` | One add-on (same metric, direction and weight) added to every sector's #1 model; the average IC gain across sectors | `pooled_addon_ic_2025Q2_<groups>_<models>/` |
+| `model_ic.py` | Each of a sector's candidate models: full-sample IC and t, nested check, holdout, eras, worst four quarters, each metric's own IC, model similarity, metric formulas and fields | `<sector>_model_ic_2025Q2/` |
+| `top_ranked.py` | Top 20 companies under each candidate model in the latest complete quarter, with each metric's value and bucket | `<sector>_top_ranked_<period>/` |
+| `backtest.py` | Annual backtest of each candidate model, Mar 2012-Mar 2026: top and bottom 20% (fixed count per sector: a fifth of its smallest yearly universe), equal weight, rebalanced each 31 March on Q4 data, vs the sector (equal and cap weight) and SPY. In-sample: the models were chosen on the same years | `<sector>_backtest_2025/` |
+| `run_all.py` | Reruns factor_ic, model_ic, top_ranked and backtest for every sector in `models.JSON` (or `--sector`) | the folders above |
+| `common.py` | Shared windows (END_PERIOD 2025Q2, holdout TRAIN_END 2020Q4 with a 3-quarter gap, walk-forward from 2015Q4, eras), Newey-West t, Spearman IC, Bonferroni adjustment | |
+
+## Runs behind each sector's models
+
+Beam-search runs (folder suffixes: `_min_t<x>` = metrics with single t >= x only,
+`_max<k>` = at most k metrics, `_no_<family>` = family left out, `_half` = 1/2
+weights also tried). The candidate models themselves are in `models.JSON`.
+
+| Sector | Beam-search runs | Add-on runs |
+|---|---|---|
+| Technology | `technology_beam_ic_2025Q2`, `_no_leverage`, `_no_leverage_min_t0.5` | `technology_addon_ic_2025Q2`, `_second_choice` |
+| Healthcare | `healthcare_beam_ic_2025Q2_min_t0.5`, `_min_t1`; variants without asset growth, ROIC or investment, and requiring payout | `healthcare_addon_ic_2025Q2`, `_second_choice` |
+| Industrials | `industrials_beam_ic_2025Q2_min_t0.5`, `_min_t1`, `_no_asset_g_rate_min_t0.5` | `industrials_addon_ic_2025Q2`, `_second_choice` |
+| Consumer Cyclical | `consumer_cyclical_beam_ic_2025Q2_min_t0.5`, `_no_rd_intensity_min_t0.5`, `_no_eps_growth_min_t1`, `_no_eps_growth_max3_min_t1` | `consumer_cyclical_addon_ic_2025Q2`, `_second_choice` |
+| Consumer Defensive | `consumer_defensive_beam_ic_2025Q2_max3_min_t0.5`, `_no_rd_intensity_max3_min_t0.5`, `_no_rd_intensity_no_capx_intensity_max3_min_t1` | |
+| Energy | `energy_beam_ic_2025Q2_min_t1`, `_no_payout_no_sales_yield_min_t1`, `_no_payout_no_sales_yield_no_analyst_revisions_min_t1` | |
+| Utilities | `utilities_beam_ic_2025Q2_min_t0.5`, `_min_t1`, `_no_eps_surprise_min_t1` | |
+| Basic Materials | `basic_materials_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1`, `_no_analyst_revisions_no_eps_surprise_no_accruals_min_t1` | |
+| Communication Services | `communication_services_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1` | |
+| Financial Services (no model adopted) | `financial_services_beam_ic_2025Q2_min_t1`, `_fin_fit_min_t1` and their `_flip_...` versions (ROTE and EPS-growth families also tried reversed) | |
+
+Sentiment and momentum on top of every #1 model (2026-11-27; none helps):
+`<sector>_addon_ic_2025Q2_sentiment_first`, `_sentiment_momentum_first`, and
+`pooled_addon_ic_2025Q2_sentiment_first`, `_momentum_first`.
+
+## Dashboards
+
+Each sector has a results dashboard built from its `model_ic`, `top_ranked`
+and `backtest` CSVs:
+
+| Dataset | CSV |
+|---|---|
+| chosen, chosen_quarterly, model_corr, model_metrics, model_fields, model_formulas | `<sector>_model_ic_2025Q2/model_summary.csv`, `model_quarterly.csv`, `model_corr.csv`, `model_metrics.csv`, `model_fields.csv`, `model_formulas.csv` |
+| top_ranked | `<sector>_top_ranked_2026Q2/top_ranked.csv` |
+| bt_annual, bt_growth, bt_holdings, bt_summary | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_growth.csv`, `backtest_holdings.csv`, `backtest_summary.csv` |
+
+The beam-search dashboards show one sector's `beam_ic` CSVs (one or two runs).
+To refresh a dashboard after rerunning: upload each CSV and point its dataset at it.
+
+| Sector | Candidate model results | Beam-search models |
+|---|---|---|
+| Technology | https://claude.ai/artifact/67a471YTnZZcy9U7Qkon3t | https://claude.ai/artifact/FuT7KWxs88FYBZTwLVjR4y |
+| Healthcare | https://claude.ai/artifact/ABi2W7hTiz6DbtC2n3bT3A | https://claude.ai/artifact/TamNjW7Tjo7WuVCPfwBhVA |
+| Industrials | https://claude.ai/artifact/7zs8PtMDLKE46hgvYnZyjB | https://claude.ai/artifact/H56EyKyoqgF5uMpP5bYGNS |
+| Consumer Cyclical | https://claude.ai/artifact/GSzwGcwmsD2TzKjiyAT9RK | https://claude.ai/artifact/Mx9k8kVkNgxDVoKneVpbJD |
+| Consumer Defensive | https://claude.ai/artifact/9gviV8SmW3Em6QJDYGBaqq | https://claude.ai/artifact/C4pooPeQ2JGKYzBibq4JGs |
+| Energy | https://claude.ai/artifact/SuybZk6Zp35F19aqKT1HnA | https://claude.ai/artifact/532UJBBkdcuTX1aHGgfR1X |
+| Utilities | https://claude.ai/artifact/AgaTsWToVKvjVEJZrZC3RD | https://claude.ai/artifact/Rz2XFppiYUmZhwbrR8hvui |
+| Basic Materials | https://claude.ai/artifact/EdywDr13V1siDFbMDdyCQ9 | https://claude.ai/artifact/QZas8VWsw1eoVAJYDYj4Pa |
+| Communication Services | https://claude.ai/artifact/VdXArLSfMx7bEopCtYAURx | none |
+
+Also: Tech metric rankings (single metrics by category), https://claude.ai/artifact/HJs2V32pDWkbRWcwcn6W57.
