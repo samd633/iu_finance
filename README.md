@@ -33,7 +33,7 @@ runs are listed per sector in `reports/README.md`).
 
 | File | Holds |
 |---|---|
-| `metrics.JSON` | Every field (statement line, price or formula) and metric: formula, direction (higher/lower is better), how it is standardized (universe, sector or industry group), family, and the optional `Bottom_If` rule for missing values. Allows `//` comments: load it with `metrics_cfg.load_metrics_cfg()`. |
+| `metrics.JSON` | Every field (statement line, price or formula) and metric: formula, direction (higher/lower is better), how it is standardized (universe, sector or industry group), family, and the optional `Bottom_If` rule for missing values. Plain JSON, loaded with `metrics_cfg.load_metrics_cfg()` (which also tolerates full-line `//` comments). |
 | `industry_groups.JSON` | Industry groups per sector (FMP industries rolled up; single tickers placed by hand). A sector not listed is one group. |
 | `models.JSON` | Each sector's candidate models A-D: metrics, weights (1 or 1/2) and whether a metric is used reversed. Read by `models_cfg.py`. |
 | `model_choices.JSON` | The #1 and #2 model of each sector. |
