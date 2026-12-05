@@ -43,6 +43,27 @@ HISTORY_LOCAL = "sp500_history_local.csv"  # fallback copy of HISTORY_URL
 # audit shows a former member that should map to a live ticker.
 MANUAL_SYMBOL_CHANGES = [
     ("2020-04-06", "ARNC", "HWM"),  # Arconic Inc. renamed Howmet Aerospace (spun off new Arconic Corp as ARNC)
+    ("2016-09-06", "TYC", "JCI"),  # Tyco merged with the old Johnson Controls and took its name and ticker
+]
+# Entries in FMP's symbol-change feed to leave out, as (old symbol, new symbol):
+# wrong ones, and real ones that would move a former member's data away from the
+# ticker FMP keeps it under. One bad entry cuts a company off from its earlier
+# symbols, so check the panel audit after each rebuild.
+IGNORED_SYMBOL_CHANGES = {
+    ("MTPD", "META"),    # wrong (dated 2026-10-30): Meta has been META since 2022, FB before
+    ("VIAC", "PARA"),    # PARA now belongs to another company; FMP keeps CBS/ViacomCBS under VIAC
+    ("DTENU", "DTV"),    # a later security; FMP's DTV statements and prices are DirecTV's to 2015
+    ("JCP", "CPPRQ"),    # after its 2020 bankruptcy; FMP keeps J.C. Penney's data under JCP
+}
+# Members the history file leaves out because two members later shared a ticker,
+# as (symbol, first day, last day). Checked against Wikipedia's constituents list
+# as it stood at each quarter-end. They were members before the first day too,
+# which only needs to cover the panel window.
+MISSING_MEMBERS = [
+    ("ACE", "2011-10-01", "2016-01-18"),  # took the ticker CB; the history's CB is the old Chubb
+    ("TYC", "2011-10-01", "2016-09-05"),  # took the ticker JCI; the history's JCI is the old Johnson Controls
+    ("WPI", "2011-10-01", "2013-01-23"),  # Watson, renamed Actavis (ACT), took the ticker AGN;
+    ("ACT", "2013-01-24", "2015-03-22"),  # the history's AGN is the old Allergan until Actavis bought it
 ]
 # Symbols the history file uses for a different company before the given date,
 # which FMP's symbol-change feed doesn't show (the earlier holder was acquired,
@@ -97,6 +118,7 @@ class SP500Membership:
         # Drop malformed entries such as "CI B" -> CI and "BLVIS A" -> PEG, which
         # would otherwise cut those companies' alias history at a bogus rename.
         df = df[~(df["oldSymbol"].str.contains(" ") | df["newSymbol"].str.contains(" "))]
+        df = df[[pair not in IGNORED_SYMBOL_CHANGES for pair in zip(df["oldSymbol"], df["newSymbol"])]]
         manual = pd.DataFrame(MANUAL_SYMBOL_CHANGES, columns=["date", "oldSymbol", "newSymbol"])
         # A manual entry replaces FMP's for the same rename: FMP now has ARNC -> HWM
         # dated 2020-04-01, but the history file swaps the symbols on 2020-04-06.
@@ -120,10 +142,12 @@ class SP500Membership:
             self.tail_notes.append(f"WARNING: history download failed ({type(e).__name__}); "
                                    f"using local copy {HISTORY_LOCAL}")
         hist = pd.read_csv(io.StringIO(text))
-        return [
-            (pd.Timestamp(d), frozenset(_to_fmp_ticker(t) for t in tickers.split(",")))
-            for d, tickers in zip(hist["date"], hist["tickers"])
-        ]
+        snapshots = []
+        for d, tickers in zip(pd.to_datetime(hist["date"]), hist["tickers"]):
+            missing = {s for s, first, last in MISSING_MEMBERS
+                       if pd.Timestamp(first) <= d <= pd.Timestamp(last)}
+            snapshots.append((d, frozenset(_to_fmp_ticker(t) for t in tickers.split(",")) | missing))
+        return snapshots
 
     def _fetch_current(self) -> pd.DataFrame:
         table = pd.read_html(io.StringIO(self._get(WIKI_URL).text),

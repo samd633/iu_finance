@@ -20,8 +20,9 @@ Quintile scores tie often, so ties are broken by the same model on percentile ra
 Universe: in-index companies whose Q4 report was filed by the start date (the panel
 leaves the forward return blank otherwise). A blank return is checked against the
 company's dividend-adjusted daily prices: if it traded at the start but stopped
-before the end (acquired or delisted), it is held to its last close and then in
-cash; if it traded through the end, its report wasn't filed in time and it is left
+before the end (acquired or delisted), it is held to its last close and the
+proceeds are then invested in SPY to the end, as the panel's forward returns do;
+if it traded through the end, its report wasn't filed in time and it is left
 out of that year; if it has no price at the start, it is left out too. Every such
 case is listed in backtest_missing.csv.
 
@@ -62,14 +63,18 @@ def close_on(px: pd.Series, date: pd.Timestamp) -> float | None:
     return before.iloc[-1] if len(before) and (date - before.index[-1]).days <= STALE_DAYS else None
 
 
-def resolve_missing(ticker: str, start: pd.Timestamp, end: pd.Timestamp) -> tuple[str, float | None]:
-    """Why a forward return is blank, and the return to use (None = leave the company out)."""
+def _daily(ticker: str) -> pd.Series:
     if ticker not in _prices:
         try:
             _prices[ticker] = _fetch_daily_prices(ticker, "2011-01-01", adjusted=True).dropna()
         except Exception:  # no price history at FMP for this ticker
             _prices[ticker] = pd.Series(dtype=float)
-    px = _prices[ticker]
+    return _prices[ticker]
+
+
+def resolve_missing(ticker: str, start: pd.Timestamp, end: pd.Timestamp) -> tuple[str, float | None]:
+    """Why a forward return is blank, and the return to use (None = leave the company out)."""
+    px = _daily(ticker)
     p0 = close_on(px, start)
     if p0 is None:
         return "no price at start", None
@@ -78,7 +83,9 @@ def resolve_missing(ticker: str, start: pd.Timestamp, end: pd.Timestamp) -> tupl
     held = px[(px.index > start) & (px.index <= end)]
     if not len(held):
         return "no price after start", None
-    return f"stopped trading {held.index[-1]:%Y-%m-%d}", (held.iloc[-1] / p0 - 1) * 100
+    spy = _daily("SPY")
+    growth = close_on(spy, end) / close_on(spy, held.index[-1])  # proceeds invested in SPY to the end
+    return f"stopped trading {held.index[-1]:%Y-%m-%d}", (held.iloc[-1] / p0 * growth - 1) * 100
 
 
 def load_sector(sector: str) -> tuple[pd.DataFrame, pd.DataFrame]:

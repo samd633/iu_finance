@@ -144,6 +144,8 @@ def main() -> None:
         for m in cfg[g]:
             if m not in families or families[m] in EXCLUDE_FAMILIES or excluded_metric(m):
                 continue
+            if d[f"{m}.F"].eq(1).all():
+                continue  # no values in this sector (e.g. the bank metrics, limited to Financials)
             names.append(m), fam.append(families[m]), cat.append(g), cols.append(d[f"{m}.R"])
             if families[m] in FLIP_FAMILIES:
                 flipped = d[f"{m}.R"].where(d[f"{m}.F"].eq(1), prep.n_buckets + 1 - d[f"{m}.R"])

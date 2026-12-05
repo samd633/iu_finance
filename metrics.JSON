@@ -258,6 +258,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"BVPS.0 <= 0"
                 },
@@ -267,6 +268,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"BVPS.0 <= 0"
                 },
@@ -276,6 +278,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"BVPS.0 <= 0"
                 },
@@ -285,6 +288,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"TBVPS.0 <= 0"
                 },
@@ -294,6 +298,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"TBVPS.0 <= 0"
                 },
@@ -303,6 +308,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Growth",
                 "Bottom_If":"TBVPS.0 <= 0"
                 }
@@ -742,6 +748,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Yield"
                 },
             "B_P_Unv":{
@@ -750,6 +757,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Yield"
                 },
             "TB_P_Ind":{
@@ -758,6 +766,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Yield"
                 },
             "TB_P_Unv":{
@@ -766,6 +775,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Book_Yield"
                 }
             },
@@ -1176,6 +1186,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Payout"
                 },
             "Equity_Assets":{
@@ -1184,6 +1195,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Capital",
                 "Bottom_If":"COMM <= 0"
                 },
@@ -1193,6 +1205,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Capital",
                 "Bottom_If":"TANG_COMM <= 0"
                 },
@@ -1202,6 +1215,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"AOCI",
                 "Bottom_If":"COMM <= 0"
                 },
@@ -1211,6 +1225,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Return_on_Capital",
                 "Bottom_If":"(AVG_TANG_COMM <= 0) & (EARN_COMM <= 0)"
                 },
@@ -1220,6 +1235,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Return_on_Capital",
                 "Bottom_If":"((AVG_TANG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_TANG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_TANG_COMM.2 <= 0) & (EARN_COMM.2 <= 0))"
                 },
@@ -1229,6 +1245,7 @@
                 "Rounding":"3",
                 "Standardize":"Universe",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Return_on_Capital",
                 "Bottom_If":"((AVG_TANG_COMM.0 <= 0) & (EARN_COMM.0 <= 0)) | ((AVG_TANG_COMM.1 <= 0) & (EARN_COMM.1 <= 0)) | ((AVG_TANG_COMM.2 <= 0) & (EARN_COMM.2 <= 0)) | ((AVG_TANG_COMM.3 <= 0) & (EARN_COMM.3 <= 0)) | ((AVG_TANG_COMM.4 <= 0) & (EARN_COMM.4 <= 0))"
                 },
@@ -1238,6 +1255,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
+                "Sectors":["Financial Services"],
                 "Family":"Margin",
                 "Bottom_If":"GROSS_PROFIT <= 0"
                 },
@@ -1247,6 +1265,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
+                "Sectors":["Financial Services"],
                 "Family":"Margin",
                 "Bottom_If":"(GROSS_PROFIT.0 <= 0) | (GROSS_PROFIT.1 <= 0) | (GROSS_PROFIT.2 <= 0)"
                 },
@@ -1256,6 +1275,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Lower",
+                "Sectors":["Financial Services"],
                 "Family":"Margin",
                 "Bottom_If":"(GROSS_PROFIT.0 <= 0) | (GROSS_PROFIT.1 <= 0) | (GROSS_PROFIT.2 <= 0) | (GROSS_PROFIT.3 <= 0) | (GROSS_PROFIT.4 <= 0)"
                 },
@@ -1265,6 +1285,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Interest_Margin"
                 },
             "NII_Assets_3Yr":{
@@ -1273,6 +1294,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Interest_Margin"
                 },
             "NII_Assets_5Yr":{
@@ -1281,6 +1303,7 @@
                 "Rounding":"3",
                 "Standardize":"Industry_Group",
                 "Direction":"Higher",
+                "Sectors":["Financial Services"],
                 "Family":"Interest_Margin"
                 }
             },
@@ -1969,26 +1992,29 @@
             "Rounding":"None"
         },
         "PRICE_ADJ_QE5":{
-            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 1 Year After the Start",
+            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 1 Year After the Start; for a Company That Stopped Trading Before It, the Last Close Carried Forward at SPY's Return",
             "Source":"QuarterEndPrice",
             "API":"5",
             "Adjusted":"True",
+            "AfterDelisting":"SPY",
             "Formula":"None",
             "Rounding":"None"
         },
         "PRICE_ADJ_QE13":{
-            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 3 Years After the Start",
+            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 3 Years After the Start; for a Company That Stopped Trading Before It, the Last Close Carried Forward at SPY's Return",
             "Source":"QuarterEndPrice",
             "API":"13",
             "Adjusted":"True",
+            "AfterDelisting":"SPY",
             "Formula":"None",
             "Rounding":"None"
         },
         "PRICE_ADJ_QE21":{
-            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 5 Years After the Start",
+            "Description":"Dividend-Adjusted Close, Last Trading Day On or Before the Calendar Quarter-End 5 Years After the Start; for a Company That Stopped Trading Before It, the Last Close Carried Forward at SPY's Return",
             "Source":"QuarterEndPrice",
             "API":"21",
             "Adjusted":"True",
+            "AfterDelisting":"SPY",
             "Formula":"None",
             "Rounding":"None"
         },

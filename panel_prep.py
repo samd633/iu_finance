@@ -86,7 +86,7 @@ SECTOR_OVERRIDES = {
     "XRX": ("Technology", "Computer Hardware"),
     "DASH": ("Consumer Cyclical", "Internet Content & Information"),
     **{ticker: ("Basic Materials", "Packaging & Containers")
-       for ticker in ("AMCR", "AVY", "BALL", "OI", "PKG", "SEE", "SW", "WRK")},
+       for ticker in ("AMCR", "AVY", "BALL", "BMS", "OI", "PKG", "SEE", "SW", "WRK")},
     **{ticker: ("Industrials", "Building Products") for ticker in ("JCI", "MAS", "FBIN", "BLDR")},
     "NWL": ("Consumer Cyclical", "Household & Personal Products"),
     "APOL": ("Consumer Cyclical", "Education & Training Services"),
@@ -184,6 +184,12 @@ class PanelPrep:
         return families
 
     @staticmethod
+    def sector_map(metrics_file: str = METRICS_FILE) -> dict[str, list[str]]:
+        """{metric: "Sectors"} for the metrics in metrics.JSON used only in some sectors."""
+        return {name: cfg["Sectors"] for group in load_metrics_cfg(metrics_file)["Metrics"].values()
+                for name, cfg in group.items() if "Sectors" in cfg}
+
+    @staticmethod
     def _metric_settings(key: str, options: tuple[str, ...], metrics_file: str) -> dict[str, str]:
         """{metric column: value of `key`} from metrics.JSON.
 
@@ -242,6 +248,13 @@ class PanelPrep:
             if missing:
                 raise ValueError(f"Tickers not in {self.panel_file} (or outside sectors {self.sectors}): {missing}")
             panel = panel[panel["Ticker"].isin(self.tickers)]
+        # Metrics limited to some sectors (metrics.JSON "Sectors", e.g. the bank metrics)
+        # are blank in the others, so their ranks are all filled and no search picks them.
+        for metric, sectors in self.sector_map().items():
+            other = ~panel["Sector.D"].isin(sectors)
+            panel.loc[other, metric] = np.nan
+            if f"{metric}.B" in panel:
+                panel.loc[other, f"{metric}.B"] = 0
         panel["Industry_Group.D"] = self.industry_groups(panel)
         panel["Period"] = pd.PeriodIndex(panel["Period"], freq="Q")
         if self.end_period is not None:

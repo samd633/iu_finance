@@ -15,7 +15,8 @@ Column suffixes follow fmp_call: unsuffixed = predictor, ".Y" = target,
 Every build also writes an audit CSV (AUDIT_FILE): one row per symbol that
 was in the index during the window, recording how it was mapped to an FMP
 ticker (renames, removals, exclusions, tail-patch approximations) and what
-happened to it in the panel (rows kept, failures, delisting).
+happened to it in the panel (rows kept, failures, delisting). REPAIRS_FILE
+lists the quarterly statements that were wrong at FMP and repaired.
 """
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -26,22 +27,39 @@ from fmp_call import FMP_Financial, _get_membership
 AUDIT_FILE = "sp500_panel_audit.csv"
 # Subset of the audit: every index symbol left out of the panel, and why.
 EXCLUSIONS_FILE = "sp500_panel_exclusions.csv"
+# Quarterly statements and share counts that were repaired (see statement_repair).
+REPAIRS_FILE = "sp500_panel_repairs.csv"
 # First period of the panel (fixed, so the sample doesn't move as time passes).
 START_PERIOD = "2011Q4"
 # A ticker whose last price is older than this is treated as no longer trading.
 DELISTED_AFTER_DAYS = 10
 
 # Data problems the automatic checks can't detect, found by reviewing the
-# audit. MANUAL_EXCLUDE: FMP's data under the ticker is a different company.
-# MANUAL_CUTOFF: FMP splices a later company onto the ticker's history after
-# this period-end date; rows after it are dropped.
+# audit. MANUAL_EXCLUDE: FMP's data under the ticker is a different company, or
+# can't be made comparable.
+# MANUAL_DROP: FMP splices another company onto the ticker's history; rows with
+# a period end from the first to the last date are dropped (None = no limit).
 MANUAL_EXCLUDE = {
     "SE": "Spectra Energy (merged into Enbridge 2017); FMP's SE data is Sea Limited, "
           "which reused the ticker",
+    "CCEP": "Coca-Cola Enterprises (in the index until its 2016 merger into Coca-Cola European "
+            "Partners); FMP has only CCEP's restatement of its history: half-yearly and in euros "
+            "while the price is in dollars, so its valuation ratios were 10-28% too low and it was "
+            "missing from every other quarter",
 }
-MANUAL_CUTOFF = {
-    "APC": ("2019-06-30", "Anadarko, acquired by Occidental in 2019; FMP's later APC rows "
-                          "are ARKO Petroleum, which reused the ticker"),
+MANUAL_DROP = {
+    "APC": ("2019-07-01", None, "Anadarko, acquired by Occidental in 2019; FMP's later APC rows "
+                                "are ARKO Petroleum, which reused the ticker"),
+    "VIAC": ("2020-01-01", None, "CBS / ViacomCBS / Paramount; FMP's 2019Q4 quarter holds most of the "
+                                 "merged company's year, so trailing-12-month figures after it are wrong, "
+                                 "and FMP has no 2022Q1-2024Q3 statements"),
+    "FTI": (None, "2016-12-31", "FMC Technologies until the merger with Technip in January 2017; FMP's "
+                                "earlier statements are Technip's"),
+    "TMUS": ("2012-04-01", "2013-12-31", "MetroPCS until the merger with T-Mobile USA in April 2013; FMP's "
+                                         "2012Q2 and 2012Q3 statements are T-Mobile USA's"),
+    "RAI": (None, "2015-03-31", "Reynolds American; FMP's dividend-adjusted closes are zero before "
+                                "September 2015 and it has no dividend history, so these rows have no "
+                                "forward return"),
 }
 
 
@@ -99,6 +117,7 @@ class IndexPanel:
             "first_filing": fin._get_filings()[0][1],
             "cik": fin._get_profile().get("cik") or None,
             "dollar_volume": dollar_volume[dollar_volume.index >= self._window_start()],
+            "repairs": fin.statement_repairs,
         }
 
     def _drop_extra_share_classes(self, frames: dict, results: dict) -> None:
@@ -151,10 +170,11 @@ class IndexPanel:
         # reach further back; trim everyone to the panel's window from `start`.
         frames = {t: r["metrics"][r["metrics"].index >= self.start.asfreq(r["metrics"].index.freq)]
                   for t, r in results.items()}
-        for t, (cutoff, _) in MANUAL_CUTOFF.items():
+        for t, (first, last, _) in MANUAL_DROP.items():
             if t in frames:
-                f = frames[t]
-                frames[t] = f[pd.to_datetime(f["_actual_period_end.D"]) <= pd.Timestamp(cutoff)]
+                ends = pd.to_datetime(frames[t]["_actual_period_end.D"])
+                drop = ends.between(pd.Timestamp(first or "1900-01-01"), pd.Timestamp(last or "2100-01-01"))
+                frames[t] = frames[t][~drop]
 
         membership_audit = (_get_membership().audit(self._window_start())
                             if self._tickers is None else None)
@@ -175,6 +195,8 @@ class IndexPanel:
             self.audit.to_csv(self.audit_file, index=False)
             self.audit[self.audit["panel_status"] != "included"].to_csv(
                 EXCLUSIONS_FILE, index=False)
+            pd.DataFrame([{"ticker": t, **r} for t in sorted(frames) for r in results[t]["repairs"]],
+                         columns=["ticker", "statement", "period_end", "repair"]).to_csv(REPAIRS_FILE, index=False)
         return panel
 
     @staticmethod
@@ -226,9 +248,10 @@ class IndexPanel:
                         f"(lower average dollar volume)")
             if t not in in_index:
                 return "included (current member; no filing since joining the index yet)"
-            if t in MANUAL_CUTOFF:
-                cutoff, why = MANUAL_CUTOFF[t]
-                return f"included (rows after {cutoff} removed: {why})"
+            if t in MANUAL_DROP:
+                first, last, why = MANUAL_DROP[t]
+                span = " ".join(f"{w} {d}" for w, d in (("from", first), ("to", last)) if d)
+                return f"included (rows {span} removed: {why})"
             return "included"
 
         audit["cik"] = audit["panel_ticker"].map(cik).fillna("")

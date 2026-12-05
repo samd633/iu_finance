@@ -21,6 +21,11 @@ period so cross-sectional comparisons are apples-to-apples:
     used and its offset from the target are reported alongside each row
     (`_actual_period_end`, `_offset_days`) so a large snap (e.g. NVDA vs a
     calendar quarter-end) is visible rather than hidden.
+  - Quarters FMP reports wrongly (year-to-date figures in a single quarter,
+    share counts not adjusted for a split, wrong-signed capex, dividends or
+    stock compensation) are repaired first, and balance sheets that don't add
+    up are dropped; see statement_repair. Price histories are repaired too
+    (spin-offs FMP treats as splits, bad jumps in adjusted closes); see price_repair.
   - FIELD.N in metrics.JSON always means "N years back", whatever the
     frequency (it shifts 4N rows on quarterly data), so a formula like
     EPS_CAGR_5Yr means the same thing at either frequency.
@@ -30,10 +35,13 @@ import time
 import threading
 import requests
 import requests_cache
+import numpy as np
 import pandas as pd
 
 from metrics_cfg import load_metrics_cfg
 from sp_membership import SP500Membership
+from price_repair import price_factors, repair_adjusted
+from statement_repair import check_balance_sheets, half_yearly, repair_shares, repair_signs, repair_statements
 
 FMP_BASE = "https://financialmodelingprep.com/stable"
 requests_cache.install_cache('fmp_cache', expire_after=86400, allowable_codes=(200,))
@@ -51,29 +59,54 @@ _AVERAGE_APIS = {"weightedAverageShsOutDil"}
 # (delisted, no profile) or now describes a different company that reused
 # the ticker. Values use FMP's own taxonomy so they group with live profiles.
 PROFILE_OVERRIDES = {
-    "AABA": ("Communication Services", "Internet Content & Information"),  # Yahoo while in the index (left 2017-06)
+    "AABA": ("Communication Services", "Internet Content & Information"),   # Yahoo while in the index (left 2017-06)
     "AGN":  ("Healthcare", "Drug Manufacturers - Specialty & Generic"),     # Allergan
     "APC":  ("Energy", "Oil & Gas Exploration & Production"),               # Anadarko; profile is now ARKO Petroleum
+    "AVP":  ("Consumer Defensive", "Household & Personal Products"),        # Avon Products
+    "BMS":  ("Consumer Cyclical", "Packaging & Containers"),                # Bemis
+    "BXLT": ("Healthcare", "Biotechnology"),                                # Baxalta
     "CELG": ("Healthcare", "Biotechnology"),                                # Celgene
     "CXO":  ("Energy", "Oil & Gas Exploration & Production"),               # Concho Resources
+    "DNR":  ("Energy", "Oil & Gas Exploration & Production"),               # Denbury
+    "DTV":  ("Communication Services", "Telecommunications Services"),      # DirecTV
     "ETFC": ("Financial Services", "Financial - Capital Markets"),          # E*TRADE
     "FLIR": ("Technology", "Hardware, Equipment & Parts"),                  # FLIR Systems (as acquirer Teledyne)
     "FTR":  ("Communication Services", "Telecommunications Services"),      # Frontier Communications
+    "JCP":  ("Consumer Cyclical", "Department Stores"),                     # J. C. Penney
+    "LM":   ("Financial Services", "Asset Management"),                     # Legg Mason
     "NBL":  ("Energy", "Oil & Gas Exploration & Production"),               # Noble Energy
+    "QEP":  ("Energy", "Oil & Gas Exploration & Production"),               # QEP Resources
     "RHT":  ("Technology", "Software - Infrastructure"),                    # Red Hat
     "RTN":  ("Industrials", "Aerospace & Defense"),                         # Raytheon
     "SNI":  ("Communication Services", "Entertainment"),                    # Scripps Networks
     "SPLS": ("Consumer Cyclical", "Specialty Retail"),                      # Staples; profile is now a PIMCO ETF
     "TIF":  ("Consumer Cyclical", "Luxury Goods"),                          # Tiffany
     "TSS":  ("Financial Services", "Financial - Credit Services"),          # Total System Services (as acquirer GPN)
+    "TWC":  ("Communication Services", "Telecommunications Services"),      # Time Warner Cable
     "VAR":  ("Healthcare", "Medical - Instruments & Supplies"),             # Varian Medical
     "VIAB": ("Communication Services", "Entertainment"),                    # Viacom
+    "WPX":  ("Energy", "Oil & Gas Exploration & Production"),               # WPX Energy
     "XEC":  ("Energy", "Oil & Gas Exploration & Production"),               # Cimarex Energy
+}
+
+# Where FMP's daily prices under a ticker belong to another company for part of
+# the history, or are kept under another symbol: ticker -> (price symbol, first
+# day, last day) to use, None = no limit.
+PRICE_OVERRIDES = {
+    "AGN":  ("AGN", "2015-06-15", None),   # earlier prices are the old Allergan's; the statements are Actavis's
+    "DTV":  ("DTV", None, "2015-07-24"),   # DirecTV until AT&T bought it
+    "EP":   ("EP", None, "2000-01-01"),    # El Paso: FMP's EP closes are another company's (about $1.40 in 2012)
+    "VIAC": ("PSKY", None, None),          # CBS / ViacomCBS / Paramount: FMP's full price history is under PSKY
 }
 
 # Max days between a balance-sheet / cash-flow record and the income-statement
 # quarter-end it is matched to (see _get_primitive_fields).
 ALIGN_TOLERANCE_DAYS = 10
+
+# A calendar quarter that no reported quarter-end is nearest to reuses the last
+# report if it ended at most this many days earlier. Companies with one 16- or
+# 17-week fiscal quarter (AutoZone, Costco, Kroger) otherwise lose a quarter every year.
+CARRY_FORWARD_DAYS = 65
 
 # An earnings report older than this at the forward-return start is stale
 # (about one quarter plus a late-report margin), so surprise fields go NaN.
@@ -104,6 +137,23 @@ def _get_membership() -> SP500Membership:
         if _MEMBERSHIP is None:
             _MEMBERSHIP = SP500Membership(API_KEY)
     return _MEMBERSHIP
+
+
+def _trailing_year(col: pd.Series, mean: bool) -> pd.Series:
+    """Sum (or mean) of the last four quarters at every statement date. Half-year
+    reports (Coca-Cola Europacific) count as two quarters; NaN where the last
+    reports don't make exactly one year."""
+    months = np.where(half_yearly(col.index), 6, 3)
+    if (months == 3).all():
+        window = col.rolling(4, min_periods=4)
+        return window.mean() if mean else window.sum()
+    out = pd.Series(np.nan, index=col.index)
+    for i in range(len(col)):
+        n = int(np.searchsorted(np.cumsum(months[i::-1]), 12)) + 1
+        if n <= i + 1 and months[i + 1 - n:i + 1].sum() == 12:
+            last = col.iloc[i + 1 - n:i + 1]
+            out.iloc[i] = last.mean(skipna=False) if mean else last.sum(skipna=False)
+    return out
 
 
 def _get_json(url: str, params: dict):
@@ -251,6 +301,7 @@ class FMP_Financial:
         self._income_stmt   = None
         self._balance_sheet = None
         self._cash_flow     = None
+        self.statement_repairs = []  # what statement_repair changed
         self._profile       = None
         self._daily_prices  = {}
         self._prices        = {}
@@ -268,21 +319,35 @@ class FMP_Financial:
             raise ValueError(f"FMP returned no {endpoint} data for {self.ticker}")
         return _dedupe_statements(records)
 
+    def _load_flow_statements(self) -> None:
+        """Quarterly income and cash flow statements, checked against the annual ones."""
+        endpoints = ("income-statement", "cash-flow-statement")
+        quarterly = [self._fetch(e, limit=self._n_quarters) for e in endpoints]
+        annual = [_dedupe_statements(_get_json(f"{FMP_BASE}/{e}", {
+            "symbol": self.ticker, "period": "annual", "limit": self._n_quarters // 4 + 2, "apikey": API_KEY}))
+            for e in endpoints]
+        income, self._cash_flow, log = repair_statements(*quarterly, *annual)
+        self._income_stmt, share_log = repair_shares(self.ticker, income)
+        self._cash_flow, sign_log = repair_signs(self._cash_flow)
+        self.statement_repairs += log + share_log + sign_log
+
     def _get_income_stmt(self) -> list[dict]:
         if self._income_stmt is None:
-            self._income_stmt = self._fetch("income-statement", limit=self._n_quarters)
+            self._load_flow_statements()
         return self._income_stmt
 
     def _get_balance_sheet(self) -> list[dict]:
         if self._balance_sheet is None:
             # One extra year of quarters so prior-year shift formulas (e.g. AVG_COMM)
             # cover every calendarized date we might select.
-            self._balance_sheet = self._fetch("balance-sheet-statement", limit=self._n_quarters + 4)
+            balance = self._fetch("balance-sheet-statement", limit=self._n_quarters + 4)
+            self._balance_sheet, log = check_balance_sheets(balance)
+            self.statement_repairs += log
         return self._balance_sheet
 
     def _get_cash_flow(self) -> list[dict]:
         if self._cash_flow is None:
-            self._cash_flow = self._fetch("cash-flow-statement", limit=self._n_quarters)
+            self._load_flow_statements()
         return self._cash_flow
 
     def _get_profile(self) -> dict:
@@ -415,11 +480,22 @@ class FMP_Financial:
         return self._get_daily_bars(adjusted)["close"]
 
     def _get_daily_bars(self, adjusted: bool = False) -> pd.DataFrame:
-        """This ticker's daily close and volume over the _get_daily_prices range."""
-        if adjusted not in self._daily_prices:
-            filings = self._get_filings()
-            start = (filings[0][1] - pd.DateOffset(months=12, days=10)).strftime("%Y-%m-%d")
-            self._daily_prices[adjusted] = _fetch_daily_bars(self.ticker, start, adjusted)
+        """This ticker's daily close and volume over the _get_daily_prices range,
+        repaired (spin-offs FMP treats as splits, bad adjusted-close jumps; see price_repair)."""
+        if not self._daily_prices:
+            # Earliest filing date, not the first quarter's: FMP sometimes gives an
+            # old quarter a filing date decades late (Philip Morris's 2001Q3: 2022).
+            first_filing = min(filed for _, filed in self._get_filings())
+            start = (first_filing - pd.DateOffset(months=12, days=10)).strftime("%Y-%m-%d")
+            symbol, first, last = PRICE_OVERRIDES.get(self.ticker, (self.ticker, None, None))
+            full = _fetch_daily_bars(symbol, start, False).loc[first:last]
+            adj = _fetch_daily_bars(symbol, start, True).loc[first:last]
+            splits = _get_json(f"{FMP_BASE}/splits", {"symbol": symbol, "apikey": API_KEY})
+            factors, log = price_factors(self.ticker, full["close"], splits)
+            adj_close, adj_log = repair_adjusted(self.ticker, adj["close"], full["close"])
+            self._daily_prices = {False: full.assign(close=full["close"] * factors),
+                                  True: adj.assign(close=adj_close)}
+            self.statement_repairs += log + adj_log
         return self._daily_prices[adjusted]
 
     def _get_dollar_volume(self) -> pd.Series:
@@ -494,7 +570,7 @@ class FMP_Financial:
 
     def _get_quarter_end_prices(self, periods: pd.PeriodIndex, quarters: int,
                                 symbol: str | None = None, adjusted: bool = False,
-                                months_back: int = 0) -> pd.Series:
+                                months_back: int = 0, after_delisting: str | None = None) -> pd.Series:
         """Close on the last trading day on or before the calendar quarter-end
         `quarters` quarters after each period (or the month-end `months_back`
         months before it), indexed by period. Every company is priced on the
@@ -502,15 +578,34 @@ class FMP_Financial:
         period. NaN if that day is more than 7 days before the target date (not
         yet listed, stopped trading, or the date is still in the future).
         Non-positive closes are dropped as bad data (FMP's adjusted series for
-        RAI is 0 before 2015, which made its forward returns infinite)."""
+        RAI is 0 before 2015, which made its forward returns infinite).
+
+        after_delisting: a benchmark symbol (e.g. "SPY"). For a company whose prices
+        end before the target date (acquired or delisted), the last close grown by
+        the benchmark's return from that day to the target, i.e. the proceeds
+        reinvested in the benchmark. Forward returns then count takeovers instead of
+        dropping them; the start price (QE1) never uses this, so a company gone by
+        the start still has no return."""
         daily = self._get_daily_prices(symbol, adjusted).dropna()
         daily = daily[daily > 0]
+        bench = None
+        if after_delisting and len(daily):
+            bench = self._get_daily_prices(after_delisting, adjusted).dropna()
+            bench = bench[bench > 0]
         result = {}
         for p in periods:
             target = self._quarter_end(p, quarters) - pd.offsets.MonthEnd(months_back)
             before = daily[daily.index <= target]
             ok = len(before) > 0 and (target - before.index[-1]).days <= 7
             result[p] = before.iloc[-1] if ok else None
+            if not ok and bench is not None and len(before) and before.index[-1] == daily.index[-1]:
+                # Stopped trading for good before the target (not a gap in the prices),
+                # and the target has passed.
+                last = daily.index[-1]
+                end = bench[bench.index <= target]
+                start = bench[bench.index <= last]
+                if len(end) and len(start) and (target - end.index[-1]).days <= 7:
+                    result[p] = daily.iloc[-1] * end.iloc[-1] / start.iloc[-1]
         return pd.Series(result, dtype=float).reindex(periods)
 
     def _get_quarter_end_membership(self, periods: pd.PeriodIndex, quarters: int) -> pd.Series:
@@ -539,7 +634,9 @@ class FMP_Financial:
         Returns one row per consecutive period from the first to the last one
         with data (index: PeriodIndex), columns `date` (the actual quarter-end,
         NaT where no quarter landed within max_offset_days) and `offset_days`.
-        If two quarter-ends land on the same period, the closer one wins.
+        If two quarter-ends land on the same period, the closer one wins. On
+        quarterly data a period left empty reuses the previous report if it is
+        at most CARRY_FORWARD_DAYS old (both dates then repeat in two rows).
         """
         rows = []
         for d in available.sort_values():
@@ -554,7 +651,16 @@ class FMP_Financial:
                     .set_index("period"))
         full = pd.period_range(assigned.index.min(), assigned.index.max(),
                                freq=self._period_freq)
-        return assigned.reindex(full)
+        assigned = assigned.reindex(full)
+        if self.freq == "Q":
+            ends = pd.Series(available, index=available).sort_index()
+            for p in assigned.index[assigned["date"].isna()]:
+                target = self._target_date(p)
+                before = ends[ends.index <= target]
+                if len(before) and (target - before.iloc[-1]).days <= CARRY_FORWARD_DAYS:
+                    assigned.loc[p, "date"] = before.iloc[-1]
+                    assigned.loc[p, "offset_days"] = (before.iloc[-1] - target).days
+        return assigned
 
     def _get_primitive_fields(self) -> pd.DataFrame:
         """BS/IS/CF-sourced fields only, at quarterly frequency: flow fields
@@ -599,9 +705,7 @@ class FMP_Financial:
                 if field_cfg.get("Aggregation") == "Quarter":
                     agg = raw_col  # single-quarter value, no TTM aggregation
                 else:
-                    agg = (raw_col.rolling(4, min_periods=4).mean()
-                           if api in _AVERAGE_APIS else
-                           raw_col.rolling(4, min_periods=4).sum())
+                    agg = _trailing_year(raw_col, mean=api in _AVERAGE_APIS)
                 col = align(agg)
             else:
                 continue  # Formula / Price / PriceLookback / PriceLookahead / Membership / Profile — handled in _get_fields
@@ -647,7 +751,8 @@ class FMP_Financial:
                 s = self._get_offset_prices(int(field_cfg["API"]), symbol, adjusted)
             elif source == "QuarterEndPrice":
                 frame[field_name] = self._get_quarter_end_prices(periods, int(field_cfg["API"]), symbol, adjusted,
-                                                                 int(field_cfg.get("MonthsBack", 0)))
+                                                                 int(field_cfg.get("MonthsBack", 0)),
+                                                                 field_cfg.get("AfterDelisting"))
                 continue
             elif source == "QuarterEndMembership":
                 frame[field_name] = self._get_quarter_end_membership(periods, int(field_cfg["API"]))

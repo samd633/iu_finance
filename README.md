@@ -17,8 +17,8 @@ groups, but no model was adopted (see "Sectors" below). Real Estate is left out.
 | Step | What | Code | Output |
 |---|---|---|---|
 | 1 | S&P 500 membership history: every company in the index at any point from 2011Q4, and when it joined and left (a published constituent history, with a local fallback copy, and Wikipedia's current list) | `sp_membership.py` | `sp500_history_local.csv` |
-| 2 | Company data from Financial Modeling Prep (statements, prices, estimates, analyst grades), turned into the fields and metrics defined in `metrics.JSON` | `fmp_call.py` | cached in `fmp_cache.sqlite` |
-| 3 | The panel: one row per company and quarter, with every metric, the forward returns and index membership | `python index_panel.py` | `sp500_panel.csv`, `sp500_panel_audit.csv`, `sp500_panel_exclusions.csv` |
+| 2 | Company data from Financial Modeling Prep (statements, prices, estimates, analyst grades), turned into the fields and metrics defined in `metrics.JSON`. Quarters FMP reports wrongly are repaired first (below) | `fmp_call.py`, `statement_repair.py`, `price_repair.py` | cached in `fmp_cache.sqlite` |
+| 3 | The panel: one row per company and quarter, with every metric, the forward returns and index membership | `python index_panel.py` | `sp500_panel.csv`, `sp500_panel_audit.csv`, `sp500_panel_exclusions.csv`, `sp500_panel_repairs.csv` |
 | 4 | Panel preparation: sector overrides, exclusions, industry groups, quintile ranks per period (within sector or industry group), missing ranks filled (middle bucket, or bottom under `Bottom_If`) | `panel_prep.py` (used by every report) | in memory |
 | 5 | Single-metric test: each metric's IC on its own | `reports/factor_ic.py` | `reports/<sector>_factor_ic_2025Q2/` |
 | 6 | Model search: beam search over metric combinations (one per family, nested rule, holdout and walk-forward) | `reports/beam_ic.py` | `reports/<sector>_beam_ic_2025Q2*/` |
@@ -29,11 +29,76 @@ groups, but no model was adopted (see "Sectors" below). Real Estate is left out.
 `python reports/run_all.py` reruns steps 5 and 9 for every sector (step 6 and 7
 runs are listed per sector in `reports/README.md`).
 
+### Data repairs
+
+FMP's quarterly data has errors that trailing-12-month figures carry into four
+quarters and five-year averages into years. `statement_repair.py` and
+`price_repair.py` fix them, and `sp500_panel_repairs.csv` lists every one:
+
+- **Statements.** Some quarters hold the year-to-date total, or a figure with a
+  prior total subtracted (Whole Foods' first-quarter depreciation was negative).
+  Each fiscal year is checked against the annual statement, and changed only if
+  most of the statement's lines show the same error, so restated annual figures
+  aren't mistaken for one.
+- **Share counts.** Some quarters aren't adjusted for later splits although the
+  prices are (Walmart in four quarters, Whole Foods before July 2013, Reynolds,
+  Sempra, Celgene, W.R. Berkley). The companies and factors are listed in
+  `SHARE_FACTORS`, because a jump in shares can also be a merger. One or two
+  quarters far off the level on both sides, or zero, take the neighbors' average.
+- **Half-year reports.** A company FMP has only every six months gets a year from
+  two reports. The one case was Coca-Cola Enterprises (CCEP), which is now left
+  out (below).
+- **Signs.** A quarter of capital spending or dividends paid above zero, or of
+  stock compensation below zero (NXP's capex, Phillips 66's first dividends),
+  takes the alternative line (`investmentsInPropertyPlantAndEquipment`,
+  `netDividendsPaid`) if that has the right sign and size, else the average of
+  the quarters around it.
+- **Balance sheets.** A quarter whose total assets are zero, far from the
+  liabilities-and-equity total, or far off the level of both neighboring quarters
+  (Reynolds 2011-12, Baker Hughes 2017) is dropped, so its metrics are missing.
+- **Prices.** FMP treats spin-offs as splits and divides the closes before them by
+  the ratio (Abbott before AbbVie by 2.08, Corteva before 2026 by 6.7), while the
+  share counts are only adjusted for real splits; that is undone, so market caps
+  and valuation ratios before a spin-off are right. Splits missing from the
+  closes (Frontier, R.R. Donnelley) and Aetna's halved closes are corrected. Where
+  the dividend-adjusted close jumps on a day the close doesn't (Mondelez at the
+  Kraft spin-off, Danaher at Fortive's), the close's return is used, so one-year
+  returns across the date aren't inflated.
+
+Where FMP's history under a ticker belongs to another company, or can't be made
+comparable, the rows are left out: `MANUAL_EXCLUDE` and `MANUAL_DROP` in
+`index_panel.py`. Decisions so far:
+
+- **Coca-Cola Enterprises (CCEP), excluded.** In the index until its 2016 merger
+  into Coca-Cola European Partners. FMP has only the successor's IFRS restatement
+  of its history, every six months and in euros, against a dollar price: its
+  valuation ratios were 10-28% too low, and it was missing from every other
+  quarter. It is 9 Consumer Defensive index rows, so it was dropped rather than
+  converted.
+- **Reynolds American (RAI), rows before 2015Q2 dropped.** FMP's dividend-adjusted
+  closes are zero before September 2015 and it has no dividend history, so those
+  rows have no forward return. Later rows, through the 2017 takeover by BAT, stay.
+- Spectra Energy (SE), Anadarko (APC) after 2019, ViacomCBS (VIAC) after 2019, FMC
+  Technologies (FTI) before 2017 and T-Mobile (TMUS) 2012Q2-2013Q4: FMP's data is
+  another company's.
+
+SW (Smurfit Westrock, statements in euros before 2024) and CRH (before 2020) stay:
+only their 3- and 5-year lookbacks reach the euro years.
+
+FMP has no usable prices for 14 former members, under their own, old or
+bankruptcy symbols: Red Hat, Scripps Networks, Time Warner Cable, Baxalta, Noble
+Energy, Chesapeake (before 2021), Denbury, Mallinckrodt, Precision Castparts, Pall,
+Altaba, and Nielsen, Allergan and ADT for part of their time in the index (about
+260 index rows). Their rows have no market cap or forward return, so they are left
+out of the IC tests and the backtest. Communication Services loses 5.9% of its rows
+and Energy 4.6%, other sectors 1% or less. Filling them would need another source
+of delisted prices.
+
 ## Configuration files
 
 | File | Holds |
 |---|---|
-| `metrics.JSON` | Every field (statement line, price or formula) and metric: formula, direction (higher/lower is better), how it is standardized (universe, sector or industry group), family, and the optional `Bottom_If` rule for missing values. Plain JSON, loaded with `metrics_cfg.load_metrics_cfg()` (which also tolerates full-line `//` comments). |
+| `metrics.JSON` | Every field (statement line, price or formula) and metric: formula, direction (higher/lower is better), how it is standardized (universe, sector or industry group), family, the optional `Bottom_If` rule for missing values, and the optional `Sectors` list for metrics used only in some sectors (the bank metrics: blank elsewhere). Plain JSON, loaded with `metrics_cfg.load_metrics_cfg()` (which also tolerates full-line `//` comments). |
 | `industry_groups.JSON` | Industry groups per sector (FMP industries rolled up; single tickers placed by hand). A sector not listed is one group. |
 | `models.JSON` | Each sector's candidate models A-D: metrics, weights (1 or 1/2) and whether a metric is used reversed. Read by `models_cfg.py`. |
 | `model_choices.JSON` | The #1 and #2 model of each sector. |
@@ -68,6 +133,11 @@ Windows, splits and statistics shared by every report are in `reports/common.py`
 - Panel column suffixes: none = predictor metric, `.Y` = target (forward
   returns), `.D` = metadata, `.B` = `Bottom_If` flag. `PanelPrep` adds `.R`
   (quintile bucket, 1 = best) and `.F` (1 = rank was filled).
+- Forward returns run from the end of the quarter after the report (QE1) for 1, 3
+  or 5 years, on dividend-adjusted closes. A company acquired or delisted in the
+  window is held to its last close and the proceeds then earn SPY's return to the
+  end (`AfterDelisting` in `metrics.JSON`), so takeovers count instead of dropping
+  out; the backtest uses the same rule.
 - `~` before a metric means it is used reversed.
 - IC t-stats use Newey-West standard errors (3 lags), since 1-year returns
   sampled quarterly overlap.
