@@ -32,7 +32,7 @@ weights also tried). The candidate models themselves are in `models.JSON`.
 | Healthcare | `healthcare_beam_ic_2025Q2_min_t0.5`, `_min_t1`; variants without asset growth, ROIC or investment, and requiring payout | `healthcare_addon_ic_2025Q2`, `_second_choice` |
 | Industrials | `industrials_beam_ic_2025Q2_min_t0.5`, `_min_t1`, `_no_asset_g_rate_min_t0.5` | `industrials_addon_ic_2025Q2`, `_second_choice` |
 | Consumer Cyclical | `consumer_cyclical_beam_ic_2025Q2_min_t0.5`, `_no_rd_intensity_min_t0.5`, `_no_eps_growth_min_t1`, `_no_eps_growth_max3_min_t1` | `consumer_cyclical_addon_ic_2025Q2`, `_second_choice` |
-| Consumer Defensive | `consumer_defensive_beam_ic_2025Q2_max3_min_t0.5`, `_no_rd_intensity_max3_min_t0.5`, `_no_rd_intensity_no_capx_intensity_max3_min_t1`, `_no_rd_intensity_min_t1`, `_half_no_rd_intensity_min_t1`, `_max3_min_t2`, `_no_rd_intensity_max3_min_t2` (the last two are on the selection dashboard; all rerun 2026-12-03 on the corrected panel) | |
+| Consumer Defensive | `consumer_defensive_beam_ic_2025Q2_max3_min_t0.5`, `_no_rd_intensity_max3_min_t0.5`, `_no_rd_intensity_no_capx_intensity_max3_min_t1`, `_no_rd_intensity_min_t1`, `_half_no_rd_intensity_min_t1`, `_max3_min_t2`, `_no_rd_intensity_max3_min_t2` (the last two are on the selection dashboard and were rerun 2026-12-05 on the final panel; the rest were rerun 2026-12-03) | |
 | Energy | `energy_beam_ic_2025Q2_min_t1`, `_no_payout_no_sales_yield_min_t1`, `_no_payout_no_sales_yield_no_analyst_revisions_min_t1` | |
 | Utilities | `utilities_beam_ic_2025Q2_min_t0.5`, `_min_t1`, `_no_eps_surprise_min_t1` | |
 | Basic Materials | `basic_materials_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1`, `_no_analyst_revisions_no_eps_surprise_no_accruals_min_t1` | |
