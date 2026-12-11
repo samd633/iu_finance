@@ -36,7 +36,7 @@ weights also tried). The candidate models themselves are in `models.JSON`.
 | Energy | `energy_beam_ic_2025Q2_min_t1`, `_no_payout_no_sales_yield_min_t1`, `_no_payout_no_sales_yield_no_analyst_revisions_min_t1` | |
 | Utilities | `utilities_beam_ic_2025Q2_min_t0.5`, `_no_eps_surprise_min_t1` (both on the old panel), `_min_t2`, `_no_analyst_revisions_no_eps_surprise_min_t2`, `_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1`, `_no_analyst_revisions_no_eps_surprise_no_payout_yld_min_t1` (run 2026-12-06 on the final panel; the two `_min_t1` runs before it are on the selection dashboard) | |
 | Basic Materials | `basic_materials_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1`, `_no_analyst_revisions_no_eps_surprise_no_accruals_min_t1` | |
-| Communication Services | `communication_services_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1` | |
+| Communication Services | `communication_services_beam_ic_2025Q2_min_t1`, `_no_analyst_revisions_no_eps_surprise_min_t1`, `_max3_min_t1`, `_no_analyst_revisions_no_eps_surprise_max3_min_t1` (3-metric cap, run 2026-12-10; on the beam dashboard) | |
 | Financial Services (no model adopted) | `financial_services_beam_ic_2025Q2_min_t1`, `_fin_fit_min_t1` and their `_flip_...` versions (ROTE and EPS-growth families also tried reversed) | |
 
 Sentiment and momentum on top of every #1 model (2026-11-27; none helps):
@@ -67,6 +67,6 @@ To refresh a dashboard after rerunning: upload each CSV and point its dataset at
 | Energy | https://claude.ai/artifact/SuybZk6Zp35F19aqKT1HnA | https://claude.ai/artifact/532UJBBkdcuTX1aHGgfR1X |
 | Utilities | https://claude.ai/artifact/AgaTsWToVKvjVEJZrZC3RD | https://claude.ai/artifact/Rz2XFppiYUmZhwbrR8hvui |
 | Basic Materials | https://claude.ai/artifact/EdywDr13V1siDFbMDdyCQ9 | https://claude.ai/artifact/QZas8VWsw1eoVAJYDYj4Pa |
-| Communication Services | https://claude.ai/artifact/VdXArLSfMx7bEopCtYAURx | none |
+| Communication Services | https://claude.ai/artifact/VdXArLSfMx7bEopCtYAURx | https://claude.ai/artifact/YQcLYUPYEZZ5EaLyyguZRh |
 
 Also: Tech metric rankings (single metrics by category), https://claude.ai/artifact/HJs2V32pDWkbRWcwcn6W57.

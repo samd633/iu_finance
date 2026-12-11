@@ -906,40 +906,61 @@
     "Communication Services":{
         "A":{
             "Var1":{
-                "Name":"DEBT_EQ",
+                "Name":"GP_Assets_3Yr",
                 "Category":"Quality",
-                "Family":"Leverage",
+                "Family":"Return_on_Capital",
                 "Weight":1.0,
                 "Reversed":false
             },
             "Var2":{
-                "Name":"GP_Assets_5Yr",
-                "Category":"Quality",
-                "Family":"Return_on_Capital",
+                "Name":"SPS_CAGR_3Yr",
+                "Category":"Growth",
+                "Family":"Sales_Growth",
                 "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"S_EV_3Yr_Ind",
+                "Category":"Value",
+                "Family":"Sales_Yield",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"FCF_Payout_Ratio",
+                "Category":"Quality",
+                "Family":"Payout",
+                "Weight":0.5,
                 "Reversed":false
             }
         },
         "B":{
             "Var1":{
-                "Name":"ROIC",
+                "Name":"GP_Assets_3Yr",
                 "Category":"Quality",
                 "Family":"Return_on_Capital",
                 "Weight":1.0,
                 "Reversed":false
             },
             "Var2":{
-                "Name":"DEBT_EQ",
-                "Category":"Quality",
-                "Family":"Leverage",
-                "Weight":1.0,
-                "Reversed":false
-            },
-            "Var3":{
                 "Name":"SPS_CAGR_3Yr",
                 "Category":"Growth",
                 "Family":"Sales_Growth",
                 "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"S_EV_3Yr_Ind",
+                "Category":"Value",
+                "Family":"Sales_Yield",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"DEBT_EQ",
+                "Category":"Quality",
+                "Family":"Leverage",
+                "Weight":0.5,
                 "Reversed":false
             }
         },
@@ -952,16 +973,53 @@
                 "Reversed":false
             },
             "Var2":{
-                "Name":"GP_Assets_5Yr",
+                "Name":"SPS_CAGR_3Yr",
+                "Category":"Growth",
+                "Family":"Sales_Growth",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var3":{
+                "Name":"S_EV_3Yr_Ind",
+                "Category":"Value",
+                "Family":"Sales_Yield",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"Accruals_5Yr",
+                "Category":"Quality",
+                "Family":"Accruals",
+                "Weight":0.5,
+                "Reversed":false
+            }
+        },
+        "D":{
+            "Var1":{
+                "Name":"ROIC_5Yr",
                 "Category":"Quality",
                 "Family":"Return_on_Capital",
                 "Weight":1.0,
                 "Reversed":false
             },
+            "Var2":{
+                "Name":"DEBT_EQ",
+                "Category":"Quality",
+                "Family":"Leverage",
+                "Weight":1.0,
+                "Reversed":false
+            },
             "Var3":{
-                "Name":"SPS_CAGR_5Yr",
-                "Category":"Growth",
-                "Family":"Sales_Growth",
+                "Name":"Accruals_5Yr",
+                "Category":"Quality",
+                "Family":"Accruals",
+                "Weight":1.0,
+                "Reversed":false
+            },
+            "Var4":{
+                "Name":"S_EV_3Yr_Ind",
+                "Category":"Value",
+                "Family":"Sales_Yield",
                 "Weight":0.5,
                 "Reversed":false
             }
