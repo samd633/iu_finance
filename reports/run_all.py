@@ -1,6 +1,6 @@
 """
 Rerun the standard reports for every sector with models in models.JSON:
-factor_ic and model_ic per sector, then top_ranked and backtest.
+factor_ic and model_ic per sector, then top_ranked, backtest and quarterly_paths.
 
 Beam searches and add-on tests are not rerun (they take longer and each sector
 used its own settings; see reports/README.md).
@@ -51,7 +51,8 @@ def main() -> None:
         run("model_ic.py", sector)
     run("top_ranked.py", args.sector)
     run("backtest.py", args.sector)
-    print("Done: outputs in reports/<sector>_factor_ic_2025Q2, _model_ic_2025Q2, _top_ranked_<period>, _backtest_2025")
+    run("quarterly_paths.py", args.sector)
+    print("Done: outputs in reports/<sector>_factor_ic_2025Q2, _model_ic_2025Q2, _top_ranked_<period>, _backtest_2025, _quarterly_2025")
 
 
 if __name__ == "__main__":

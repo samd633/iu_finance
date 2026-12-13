@@ -24,7 +24,7 @@ groups, but no model was adopted (see "Sectors" below). Real Estate is left out.
 | 6 | Model search: beam search over metric combinations (one per family, nested rule, holdout and walk-forward) | `reports/beam_ic.py` | `reports/<sector>_beam_ic_2025Q2*/` |
 | 7 | Add-on tests: does one more metric improve a chosen model? Per sector (`addon_ic.py`) or the same metric across every sector (`addon_pooled_ic.py`) | `reports/addon_ic.py`, `reports/addon_pooled_ic.py` | `reports/<sector>_addon_ic_2025Q2*/`, `reports/pooled_addon_ic_2025Q2_*/` |
 | 8 | Chosen models are written into `models.JSON` (candidates A-D per sector) and the #1/#2 picks into `model_choices.JSON` | by hand | |
-| 9 | Results of the chosen models: IC report, top-ranked companies today, annual backtest | `reports/model_ic.py`, `reports/top_ranked.py`, `reports/backtest.py` | `reports/<sector>_model_ic_2025Q2/`, `_top_ranked_<period>/`, `_backtest_2025/` |
+| 9 | Results of the chosen models: IC report, top-ranked companies today, annual backtest, and the backtest's quarter-end and calendar-year returns | `reports/model_ic.py`, `reports/top_ranked.py`, `reports/backtest.py`, `reports/quarterly_paths.py` | `reports/<sector>_model_ic_2025Q2/`, `_top_ranked_<period>/`, `_backtest_2025/`, `_quarterly_2025/` |
 
 `python reports/run_all.py` reruns steps 5 and 9 for every sector (step 6 and 7
 runs are listed per sector in `reports/README.md`).
@@ -158,3 +158,50 @@ pip install -r requirements.txt
 ```
 Put an FMP API key in `fmp_key.txt`. `python index_panel.py` rebuilds the panel
 (slow from an empty cache; FMP responses are cached in `fmp_cache.sqlite` for a day).
+
+### The panel snapshot
+
+Every result is computed from `sp500_panel.csv`, and like the other CSVs (and
+`fmp_cache.sqlite`) it is not in git. The results in `docs/` come from the panel
+built on 2026-12-05 (after the S&P 500 membership checks and the statement and
+price repairs). Rebuilding it fetches FMP again, and FMP revises its data, so a
+rebuilt panel can move the ICs slightly. To reproduce the documented numbers,
+keep that file (and pass it on with the code); rebuild only to bring in new data.
+
+### Reproducing one sector
+
+From the project root, with the panel in place (PowerShell; bash takes
+`REPORT_SECTOR=Energy python ...`). Sector names are the ones in `models.JSON`.
+
+1. Everything in the paper and the tables workbook, from the models already in
+   `models.JSON` and `model_choices.JSON` (a few minutes):
+   ```
+   python reports/run_all.py --sector Energy
+   ```
+   This runs `factor_ic.py` (single metrics), `model_ic.py` (IC, t, eras,
+   holdout, quarterly ICs of candidates A-D), `top_ranked.py`, `backtest.py`
+   (annual backtest) and `quarterly_paths.py` (quarter-end values and
+   calendar-year returns of the same portfolios).
+2. Only to re-derive the candidate models: the beam search, with the settings
+   the sector used. They are in its output-folder names in `reports/README.md`
+   (`_min_t1` = `BEAM_MIN_SINGLE_T=1`, `_max3` = `BEAM_MAX_SIZE=3`, `_half` =
+   `BEAM_HALF_WEIGHT=1`, `_no_<family>` = `BEAM_EXCLUDE_FAMILIES`):
+   ```
+   $env:REPORT_SECTOR = "Energy"; $env:BEAM_MIN_SINGLE_T = "1"; python reports/beam_ic.py
+   ```
+   Clear the variables afterwards (`Remove-Item Env:BEAM_*, Env:REPORT_SECTOR`).
+   Choosing candidates A-D from the search and the #1/#2 picks was done by hand.
+
+Where the documents' numbers come from:
+
+| Document figures | CSV |
+|---|---|
+| IC, t, IC by era, holdout IC (Tables 1, 9, 10; sector tables) | `<sector>_model_ic_2025Q2/model_summary.csv` |
+| IC by year | `<sector>_model_ic_2025Q2/model_quarterly.csv` |
+| Single-metric ICs (Table 6) | `<sector>_factor_ic_2025Q2/` |
+| CAGRs, annual returns, excess returns (Tables 12-14, Figure 4) | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_summary.csv` |
+| Quarterly and calendar-year returns (workbook G4, G5) | `<sector>_quarterly_2025/quarterly_values.csv`, `quarterly_returns.csv`, `calendar_returns.csv` |
+
+`model_summary.csv` is rounded to 4 decimals and the backtest CSVs to 3. A
+3-decimal figure that falls on a tie (0.1125) should be rounded from the
+unrounded value, so recompute it rather than rounding the CSV twice.

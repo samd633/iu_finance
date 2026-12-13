@@ -17,7 +17,8 @@ top-level README.
 | `model_ic.py` | Each of a sector's candidate models: full-sample IC and t, nested check, holdout, eras, worst four quarters, each metric's own IC, model similarity, metric formulas and fields | `<sector>_model_ic_2025Q2/` |
 | `top_ranked.py` | Top 20 companies under each candidate model in the latest complete quarter, with each metric's value and bucket | `<sector>_top_ranked_<period>/` |
 | `backtest.py` | Annual backtest of each candidate model, Mar 2012-Mar 2026: top and bottom 20% (fixed count per sector: a fifth of its smallest yearly universe), equal weight, rebalanced each 31 March on Q4 data, vs the sector (equal and cap weight) and SPY. In-sample: the models were chosen on the same years | `<sector>_backtest_2025/` |
-| `run_all.py` | Reruns factor_ic, model_ic, top_ranked and backtest for every sector in `models.JSON` (or `--sector`) | the folders above |
+| `quarterly_paths.py` | The backtest's portfolios valued at every quarter-end from daily prices (top and bottom 20% of each candidate model, the sector at equal and cap weight, SPY): quarter-end values, quarterly returns, 31 Dec to 31 Dec calendar-year returns and their CAGR, and a check of each holding year against `backtest_annual.csv` | `<sector>_quarterly_2025/` |
+| `run_all.py` | Reruns factor_ic, model_ic, top_ranked, backtest and quarterly_paths for every sector in `models.JSON` (or `--sector`) | the folders above |
 | `common.py` | Shared windows (END_PERIOD 2025Q2, holdout TRAIN_END 2020Q4 with a 3-quarter gap, walk-forward from 2015Q4, eras), Newey-West t, Spearman IC, Bonferroni adjustment | |
 
 ## Runs behind each sector's models
