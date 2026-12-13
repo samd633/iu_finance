@@ -56,7 +56,9 @@ and `backtest` CSVs:
 | bt_annual, bt_growth, bt_holdings, bt_summary | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_growth.csv`, `backtest_holdings.csv`, `backtest_summary.csv` |
 
 The beam-search dashboards show one sector's `beam_ic` CSVs (one or two runs).
-To refresh a dashboard after rerunning: upload each CSV and point its dataset at it.
+To refresh a dashboard after rerunning, replace each dataset's file with the new CSV: step 6 of
+"Re-running a sector from scratch" in the top-level README. The dashboards are private to the
+project owner's claude.ai account; ask the owner for editor access.
 
 | Sector | Candidate model results | Beam-search models |
 |---|---|---|

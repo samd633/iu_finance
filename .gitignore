@@ -17,3 +17,6 @@ __pycache__/
 
 # Node packages (reports/methodology_doc: run `npm install` there)
 node_modules/
+
+# Virtual environment
+.venv/

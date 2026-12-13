@@ -151,57 +151,171 @@ Windows, splits and statistics shared by every report are in `reports/common.py`
   models failed walk-forward, so no model was adopted (2026-11-27).
 - Real Estate: excluded (REIT accounts don't fit the metrics).
 
-## Setup
+## Re-running a sector from scratch
 
-```
-pip install -r requirements.txt
-```
-Put an FMP API key in `fmp_key.txt`. `python index_panel.py` rebuilds the panel
-(slow from an empty cache; FMP responses are cached in `fmp_cache.sqlite` for a day).
+A complete walkthrough, from a fresh checkout to an updated dashboard. Every
+command runs from the project root (the folder holding this README): the code
+opens `fmp_key.txt`, `metrics.JSON` and the panel by relative path. Commands are
+shown for PowerShell on Windows, where the project was built; in bash, set a
+variable on the same line instead (`REPORT_SECTOR=Energy python ...`). Sector
+names are spelled as in `models.JSON`: `Technology`, `Healthcare`, `Industrials`,
+`Consumer Cyclical`, `Consumer Defensive`, `Energy`, `Utilities`,
+`Basic Materials`, `Communication Services`.
 
-### The panel snapshot
+### 0. What you need
 
-Every result is computed from `sp500_panel.csv`, and like the other CSVs (and
-`fmp_cache.sqlite`) it is not in git. The results in `docs/` come from the panel
-built on 2026-12-05 (after the S&P 500 membership checks and the statement and
-price repairs). Rebuilding it fetches FMP again, and FMP revises its data, so a
-rebuilt panel can move the ICs slightly. To reproduce the documented numbers,
-keep that file (and pass it on with the code); rebuild only to bring in new data.
+- **Python 3.11** (the project was built on 3.11.0) and the packages in
+  `requirements.txt`.
+- **A Financial Modeling Prep (FMP) API key, on a paid plan.** The panel uses
+  quarterly income, balance-sheet and cash-flow statements reaching back about
+  eight years before 2011Q4, daily prices (raw and dividend-adjusted, including
+  delisted companies), company profiles, earnings, analyst grades, splits and
+  the symbol-change list. The free tier doesn't cover that history.
+- **Internet access** for the panel build: FMP, the S&P 500 constituent history
+  on GitHub (`fja05680/sp500`) and Wikipedia's S&P 500 list. The reports
+  themselves need FMP for daily prices (backtest, quarterly_paths).
+- **The panel file, `sp500_panel.csv`**, if you want the documented numbers
+  exactly (see "The panel snapshot" below). Otherwise you build a new one in step 2.
 
-### Reproducing one sector
+What git does **not** hold (ignored as data or secrets), and how each is made:
 
-From the project root, with the panel in place (PowerShell; bash takes
-`REPORT_SECTOR=Energy python ...`). Sector names are the ones in `models.JSON`.
-
-1. Everything in the paper and the tables workbook, from the models already in
-   `models.JSON` and `model_choices.JSON` (a few minutes):
-   ```
-   python reports/run_all.py --sector Energy
-   ```
-   This runs `factor_ic.py` (single metrics), `model_ic.py` (IC, t, eras,
-   holdout, quarterly ICs of candidates A-D), `top_ranked.py`, `backtest.py`
-   (annual backtest) and `quarterly_paths.py` (quarter-end values and
-   calendar-year returns of the same portfolios).
-2. Only to re-derive the candidate models: the beam search, with the settings
-   the sector used. They are in its output-folder names in `reports/README.md`
-   (`_min_t1` = `BEAM_MIN_SINGLE_T=1`, `_max3` = `BEAM_MAX_SIZE=3`, `_half` =
-   `BEAM_HALF_WEIGHT=1`, `_no_<family>` = `BEAM_EXCLUDE_FAMILIES`):
-   ```
-   $env:REPORT_SECTOR = "Energy"; $env:BEAM_MIN_SINGLE_T = "1"; python reports/beam_ic.py
-   ```
-   Clear the variables afterwards (`Remove-Item Env:BEAM_*, Env:REPORT_SECTOR`).
-   Choosing candidates A-D from the search and the #1/#2 picks was done by hand.
-
-Where the documents' numbers come from:
-
-| Document figures | CSV |
+| File | Made by |
 |---|---|
-| IC, t, IC by era, holdout IC (Tables 1, 9, 10; sector tables) | `<sector>_model_ic_2025Q2/model_summary.csv` |
+| `fmp_key.txt` | you: the API key alone, on one line |
+| `sp500_panel.csv` and `sp500_panel_*.csv` | step 2 (`index_panel.py`) |
+| `sp500_history_local.csv` | step 2: a copy of the GitHub constituent history, saved on each successful download and used when the download fails |
+| `fmp_cache.sqlite` | any run: FMP answers, kept for a day |
+| `reports/<sector>_*/*.csv` | steps 3 and 4 |
+| `docs/*.xlsx` (the tables workbook) | by hand from the CSVs (step 5) |
+
+### 1. Set up
+
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # bash: source .venv/bin/activate
+pip install -r requirements.txt
+Set-Content fmp_key.txt "<your FMP key>"
+```
+
+If PowerShell refuses to run `Activate.ps1`, allow local scripts for your user
+once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+### 2. Rebuild the panel (skip to reproduce the documented numbers)
+
+```
+python index_panel.py
+```
+
+One run builds every sector, from 2011Q4 to the latest quarter (there is no
+one-sector build). It takes about 30 minutes when FMP's answers are already in
+`fmp_cache.sqlite`, and much longer from an empty cache: FMP limits calls per
+minute and the code waits and retries when it is told to. It writes:
+
+- `sp500_panel.csv`: one row per company and quarter (the input to every report);
+- `sp500_panel_audit.csv`: every symbol ever in the index and what became of it;
+- `sp500_panel_exclusions.csv`, `sp500_panel_repairs.csv`: rows left out, and
+  every statement and price repair (see "Data repairs").
+
+Check what it prints at the end: former members it couldn't match to FMP
+("Unresolved"), companies dropped, and tickers that failed. A new failure
+usually means FMP changed a company's data; the fixes go in `index_panel.py`
+(`MANUAL_EXCLUDE`, `MANUAL_DROP`), `sp_membership.py` (symbol changes) or the
+repair modules. A rebuilt panel gives slightly different numbers from the
+documented ones (FMP revises its data), and a later build adds quarters: the IC
+window stays 2011Q4-2025Q2 (`END_PERIOD` in `reports/common.py`), but the
+backtest runs to the last 31 March with a full year of returns, so its output
+folder name (`_backtest_2025`) moves on with it.
+
+### 3. Rerun the sector's results
+
+```
+python reports/run_all.py --sector Energy
+```
+
+A few minutes per sector. It runs, in order:
+
+| Script | Output folder in `reports/` | What |
+|---|---|---|
+| `factor_ic.py` | `energy_factor_ic_2025Q2/` | each metric's IC on its own |
+| `model_ic.py` | `energy_model_ic_2025Q2/` | candidates A-D: IC, t, eras, holdout, quarterly ICs, metrics, formulas |
+| `top_ranked.py` | `energy_top_ranked_<quarter>/` | today's top 20 companies under each model |
+| `backtest.py` | `energy_backtest_2025/` | annual backtest, Mar 2012 to Mar 2026 |
+| `quarterly_paths.py` | `energy_quarterly_2025/` | the backtest valued every quarter-end, and calendar-year returns |
+
+The models come from `models.JSON` (candidates A-D) and `model_choices.JSON`
+(#1 and #2). `python reports/run_all.py` with no `--sector` reruns every sector.
+
+### 4. Optional: search for the models again
+
+Only needed to re-derive the candidates (for example after a rebuild), not to
+reproduce the results. The beam search ran with settings chosen per sector; the
+runs behind each sector's models are listed by output folder in
+`reports/README.md`, and the folder name gives the settings: `_min_t1` =
+`BEAM_MIN_SINGLE_T=1`, `_max3` = `BEAM_MAX_SIZE=3`, `_half` = `BEAM_HALF_WEIGHT=1`,
+`_no_<family>` = `BEAM_EXCLUDE_FAMILIES`, comma-separated, with the family
+names spelled as in `metrics.JSON` (the folder writes them in lower case:
+`_no_payout_no_sales_yield` is `BEAM_EXCLUDE_FAMILIES=Payout,Sales_Yield`; a
+name that isn't a family is a metric, set with `BEAM_EXCLUDE_METRICS`).
+For `energy_beam_ic_2025Q2_min_t1`:
+
+```
+$env:REPORT_SECTOR = "Energy"; $env:BEAM_MIN_SINGLE_T = "1"
+python reports/beam_ic.py
+Remove-Item Env:BEAM_*, Env:REPORT_SECTOR      # PowerShell keeps them for the session
+```
+
+Choosing candidates A-D from the search, and the #1 and #2 picks, was done by
+hand: edit `models.JSON` and `model_choices.JSON`, then rerun step 3.
+
+### 5. Update the documents
+
+The paper (`docs/Sector_Ranking_Models_Methodology - *.docx`) and the tables
+workbook (`docs/Sector_Ranking_Models_Tables.xlsx`) are edited by hand from these
+CSVs:
+
+| Figures | CSV |
+|---|---|
+| IC, t, IC by era, holdout IC (Tables 1, 9, 10; the sector tables) | `<sector>_model_ic_2025Q2/model_summary.csv` |
 | IC by year | `<sector>_model_ic_2025Q2/model_quarterly.csv` |
 | Single-metric ICs (Table 6) | `<sector>_factor_ic_2025Q2/` |
 | CAGRs, annual returns, excess returns (Tables 12-14, Figure 4) | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_summary.csv` |
-| Quarterly and calendar-year returns (workbook G4, G5) | `<sector>_quarterly_2025/quarterly_values.csv`, `quarterly_returns.csv`, `calendar_returns.csv` |
+| Quarterly and calendar-year returns (workbook tabs G4, G5) | `<sector>_quarterly_2025/quarterly_values.csv`, `quarterly_returns.csv`, `calendar_returns.csv` |
 
 `model_summary.csv` is rounded to 4 decimals and the backtest CSVs to 3. A
-3-decimal figure that falls on a tie (0.1125) should be rounded from the
-unrounded value, so recompute it rather than rounding the CSV twice.
+3-decimal figure that falls on a tie (0.1125) has to be rounded from the
+unrounded value (recompute it with the code in `model_ic.py`), not from the CSV.
+
+### 6. Refresh the sector's dashboard
+
+Each sector has a results dashboard and a beam-search dashboard (links in
+`reports/README.md`). They are private claude.ai artifacts belonging to the
+project owner's account, so you need the owner to share them with you as an
+editor (or to make your own copies). They don't read the repo: each holds a
+copy of the CSVs, one per dataset. A results dashboard has 11 datasets:
+
+| Dataset | File (from step 3) |
+|---|---|
+| `chosen` | `<sector>_model_ic_2025Q2/model_summary.csv` |
+| `chosen_quarterly` | `<sector>_model_ic_2025Q2/model_quarterly.csv` |
+| `model_corr`, `model_metrics`, `model_fields`, `model_formulas` | `<sector>_model_ic_2025Q2/model_corr.csv`, `model_metrics.csv`, `model_fields.csv`, `model_formulas.csv` |
+| `top_ranked` | `<sector>_top_ranked_<quarter>/top_ranked.csv` |
+| `bt_annual`, `bt_growth`, `bt_holdings`, `bt_summary` | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_growth.csv`, `backtest_holdings.csv`, `backtest_summary.csv` |
+
+To refresh it, replace each dataset's file with the new CSV of the same name and
+update the dataset's "updated" note. The simplest way is to ask Claude (Claude
+Code or the Claude app, with the artifacts connector) in this folder, for example:
+"Upload the CSVs in reports/energy_model_ic_2025Q2, energy_top_ranked_2026Q2 and
+energy_backtest_2025 to the Energy results dashboard <link>, replacing each
+dataset's file, and set each dataset's updated note." Then open the dashboard and
+check that the dates and figures changed. A beam-search dashboard is refreshed
+the same way from its run's `beam_ic` folder (only needed after step 4).
+
+### The panel snapshot
+
+Every result is computed from `sp500_panel.csv`, which is not in git. The
+results in `docs/` and on the dashboards come from the panel built on 2026-12-05
+(after the S&P 500 membership checks and the statement and price repairs).
+Rebuilding it fetches FMP again, and FMP revises its data, so a rebuilt panel
+can move the ICs slightly. To reproduce the documented numbers, keep that file
+and pass it on with the code (about 45 MB; git ignores every CSV); rebuild
+only to bring in new data.
