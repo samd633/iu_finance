@@ -186,7 +186,7 @@ What git does **not** hold (ignored as data or secrets), and how each is made:
 | `sp500_history_local.csv` | step 2: a copy of the GitHub constituent history, saved on each successful download and used when the download fails |
 | `fmp_cache.sqlite` | any run: FMP answers, kept for a day |
 | `reports/<sector>_*/*.csv` | steps 3 and 4 |
-| `docs/*.xlsx` (the tables workbook) | by hand from the CSVs (step 5) |
+| `docs/` (the paper, tables workbook and decks) | by hand from the CSVs (step 5); kept locally, not in the repo |
 
 ### 1. Set up
 
