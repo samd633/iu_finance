@@ -1,0 +1,94 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+
+\begin{document}
+
+\section*{How the information coefficient (IC) is calculated for one quarter}
+
+Take one sector in one quarter $q$, with $n_q$ in-index companies $i = 1,\dots,n_q$.
+
+\subsection*{Step 1: Metric buckets}
+Each metric $k$ in the model is ranked across the sector's companies (or within the
+company's industry group) and split into five equal groups. Company $i$ gets a bucket
+\[
+  b_{ik} \in \{1,2,3,4,5\}, \qquad 1 = \text{best fifth},\; 5 = \text{worst fifth}.
+\]
+A metric used in reverse (marked $\sim$) uses $6 - b_{ik}$ in place of $b_{ik}$.
+
+\subsection*{Step 2: Model score}
+With weights $w_k \in \{1, \tfrac12\}$, the company's score is the weighted average of
+its buckets (lower is better):
+\[
+  s_i \;=\; \frac{\sum_{k} w_k \, b_{ik}}{\sum_{k} w_k}.
+\]
+
+\subsection*{Step 3: Return bucket}
+The company's one-year forward total return $r_i$ is ranked across the same companies and
+split into quintiles the same way:
+\[
+  y_i \in \{1,2,3,4,5\}, \qquad 1 = \text{highest-returning fifth}.
+\]
+Both $s_i$ and $y_i$ run from 1 = best, so a model that ranks well gives a
+\emph{positive} correlation.
+
+\subsection*{Step 4: Spearman rank correlation}
+Let $R(s_i)$ and $R(y_i)$ be the ranks of $s_i$ and $y_i$ among the $n_q$ companies,
+with tied values given the average of the ranks they span. With
+$\bar R = (n_q+1)/2$, the quarter's IC is the Pearson correlation of the ranks:
+\[
+  \mathrm{IC}_q \;=\;
+  \frac{\displaystyle\sum_{i=1}^{n_q}\bigl(R(s_i)-\bar R\bigr)\bigl(R(y_i)-\bar R\bigr)}
+       {\sqrt{\displaystyle\sum_{i=1}^{n_q}\bigl(R(s_i)-\bar R\bigr)^2}\;
+        \sqrt{\displaystyle\sum_{i=1}^{n_q}\bigl(R(y_i)-\bar R\bigr)^2}} .
+\]
+$\mathrm{IC}_q$ lies between $-1$ and $+1$. If every company has the same score in a
+quarter, $\mathrm{IC}_q$ is set to $0$.
+
+\subsection*{Worked example}
+A two-metric model, metric A at weight $1$ and metric B at weight $\tfrac12$, in a
+sector of five companies (so each quintile holds one company):
+
+\begin{center}
+\begin{tabular}{lccccccc}
+\toprule
+Company & $b_{A}$ & $b_{B}$ & Score $s_i$ & Return $r_i$ & $y_i$ & $R(s_i)-\bar R$ & $R(y_i)-\bar R$\\
+\midrule
+P & 1 & 2 & $(1 + 1)/1.5 = 1.333$ & $18\%$  & 1 & $-2$   & $-2$\\
+Q & 2 & 1 & $(2 + 0.5)/1.5 = 1.667$ & $9\%$  & 3 & $-1$   & $0$\\
+R & 3 & 5 & $(3 + 2.5)/1.5 = 3.667$ & $12\%$ & 2 & $0.5$  & $-1$\\
+S & 4 & 3 & $(4 + 1.5)/1.5 = 3.667$ & $-4\%$ & 5 & $0.5$  & $2$\\
+T & 5 & 4 & $(5 + 2)/1.5 = 4.667$ & $2\%$   & 4 & $2$    & $1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+R and S tie on score, so each gets the average of ranks 3 and 4, i.e.\ $3.5$.
+With $\bar R = 3$:
+\[
+  \sum (R(s_i)-\bar R)(R(y_i)-\bar R) = 4 + 0 - 0.5 + 1 + 2 = 6.5,
+\]
+\[
+  \sum (R(s_i)-\bar R)^2 = 9.5, \qquad \sum (R(y_i)-\bar R)^2 = 10,
+\]
+\[
+  \mathrm{IC}_q = \frac{6.5}{\sqrt{9.5 \times 10}} = \frac{6.5}{9.747} = 0.667 .
+\]
+
+\subsection*{From quarterly ICs to the model's IC and $t$}
+Over the $T = 55$ quarters 2011Q4--2025Q2, the model's IC is the average
+\[
+  \overline{\mathrm{IC}} = \frac{1}{T}\sum_{q=1}^{T} \mathrm{IC}_q ,
+\]
+and its Newey-West $t$-statistic, with $L = 3$ lags for the overlap of one-year returns
+measured every quarter, is
+\[
+  t = \frac{\overline{\mathrm{IC}}}{\sqrt{\hat\sigma^2_{NW}/T}}, \qquad
+  \hat\sigma^2_{NW} = \hat\gamma_0 + 2\sum_{\ell=1}^{L}\Bigl(1-\frac{\ell}{L+1}\Bigr)\hat\gamma_\ell,
+  \qquad
+  \hat\gamma_\ell = \frac{1}{T}\sum_{q=\ell+1}^{T} e_q\, e_{q-\ell},
+\]
+where $e_q = \mathrm{IC}_q - \overline{\mathrm{IC}}$.
+
+\end{document}
