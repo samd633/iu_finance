@@ -20,7 +20,8 @@ Prices are the panel's: PRICE_OVERRIDES symbols and repaired dividend-adjusted c
 returns from the panel. Companies the backtest valued from prices because they stopped
 trading use backtest.py's own prices, as it does. quarterly_check.csv compares each
 holding year's return here with backtest_annual.csv. Small gaps (well under a point)
-come from those repairs.
+come from those repairs. All prices come from sp_return_history.csv when it exists
+(return_history.py; no FMP key needed), else from FMP.
 
 Run from the project root (after backtest.py has the same models):
     python reports/quarterly_paths.py
@@ -46,8 +47,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import backtest as bt  # noqa: E402
+import return_history  # noqa: E402
 from common import report_sectors, slug  # noqa: E402
-from fmp_call import PRICE_OVERRIDES, _fetch_daily_bars  # noqa: E402
 from models_cfg import load_models  # noqa: E402
 from price_repair import repair_adjusted  # noqa: E402
 
@@ -55,8 +56,13 @@ _repaired: dict[str, pd.Series] = {}
 
 
 def _daily_repaired(ticker: str) -> pd.Series:
-    """Dividend-adjusted closes as the panel uses them: PRICE_OVERRIDES symbol and repair_adjusted."""
+    """Dividend-adjusted closes as the panel uses them: PRICE_OVERRIDES symbol and repair_adjusted.
+    From sp_return_history.csv when it exists, else from FMP."""
     if ticker not in _repaired:
+        if return_history.available():
+            _repaired[ticker] = return_history.closes(ticker, "Repaired_Adj_Close")
+            return _repaired[ticker]
+        from fmp_call import PRICE_OVERRIDES, _fetch_daily_bars  # needs fmp_key.txt
         try:
             sym, first, last = PRICE_OVERRIDES.get(ticker, (ticker, None, None))
             full = _fetch_daily_bars(sym, "2011-01-01", False)["close"].loc[first:last]

@@ -24,7 +24,9 @@ before the end (acquired or delisted), it is held to its last close and the
 proceeds are then invested in SPY to the end, as the panel's forward returns do;
 if it traded through the end, its report wasn't filed in time and it is left
 out of that year; if it has no price at the start, it is left out too. Every such
-case is listed in backtest_missing.csv.
+case is listed in backtest_missing.csv. The daily prices come from
+sp_return_history.csv when it exists (return_history.py; no FMP key needed), else
+from FMP.
 
 The chosen models were picked on data covering these years, so this is an
 in-sample illustration of the model, not an out-of-sample test.
@@ -45,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fmp_call import _fetch_daily_prices  # noqa: E402
+import return_history  # noqa: E402
 from common import report_sectors, slug  # noqa: E402
 from models_cfg import Model, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
@@ -64,9 +66,14 @@ def close_on(px: pd.Series, date: pd.Timestamp) -> float | None:
 
 
 def _daily(ticker: str) -> pd.Series:
+    """Dividend-adjusted closes: from sp_return_history.csv when it exists, else from FMP."""
     if ticker not in _prices:
+        if return_history.available():
+            _prices[ticker] = return_history.closes(ticker, "Adj_Close")
+            return _prices[ticker]
+        from fmp_call import _fetch_daily_prices  # needs fmp_key.txt
         try:
-            _prices[ticker] = _fetch_daily_prices(ticker, "2011-01-01", adjusted=True).dropna()
+            _prices[ticker] = _fetch_daily_prices(ticker, return_history.START, adjusted=True).dropna()
         except Exception:  # no price history at FMP for this ticker
             _prices[ticker] = pd.Series(dtype=float)
     return _prices[ticker]

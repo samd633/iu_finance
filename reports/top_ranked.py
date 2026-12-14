@@ -16,7 +16,8 @@ Run from the project root:
     python reports/top_ranked.py
 Writes reports/<sector>_top_ranked_<period>/top_ranked.csv for every sector in
 models.JSON (or only REPORT_SECTOR when it is set), one block of rows per model (git-ignored, like the other report CSVs). Company names come
-from the FMP profile endpoint (cached by fmp_call).
+from sp_return_history.csv when it exists (return_history.py; no FMP key needed),
+else from the FMP profile endpoint (cached by fmp_call).
 """
 import sys
 from pathlib import Path
@@ -27,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fmp_call import API_KEY, FMP_BASE, _get_json  # noqa: E402
+import return_history  # noqa: E402
 from common import report_sectors, slug  # noqa: E402
 from models_cfg import Model, bucket, label, load_models, score  # noqa: E402
 from panel_prep import PanelPrep  # noqa: E402
@@ -47,6 +48,12 @@ def latest_complete(panel: pd.DataFrame) -> pd.Period:
 
 
 def company_name(ticker: str) -> str:
+    if return_history.available():
+        saved = return_history.name(ticker)
+        if saved is None:
+            print(f"warning: {ticker} is not in {return_history.HISTORY_FILE.name}; no name", flush=True)
+        return saved or ""
+    from fmp_call import API_KEY, FMP_BASE, _get_json  # needs fmp_key.txt
     records = _get_json(f"{FMP_BASE}/profile", {"symbol": ticker, "apikey": API_KEY})
     return records[0].get("companyName", "") if records else ""
 

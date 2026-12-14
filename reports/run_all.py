@@ -5,6 +5,10 @@ factor_ic and model_ic per sector, then top_ranked, backtest and quarterly_paths
 Beam searches and add-on tests are not rerun (they take longer and each sector
 used its own settings; see reports/README.md).
 
+Needs sp500_panel.csv, and either sp_return_history.csv (return_history.py: the
+prices and company names top_ranked, backtest and quarterly_paths use) or
+fmp_key.txt to fetch them from FMP.
+
 Run from the project root:
     python reports/run_all.py                      # every sector
     python reports/run_all.py --sector Energy      # one sector
@@ -46,6 +50,8 @@ def main() -> None:
         if args.sector not in sectors:
             sys.exit(f"No models for {args.sector!r} in models.JSON (sectors: {', '.join(sectors)})")
         sectors = [args.sector]
+    if not (ROOT / "sp_return_history.csv").exists() and not (ROOT / "fmp_key.txt").exists():
+        sys.exit("Needs sp_return_history.csv (prices and names) or fmp_key.txt to fetch them from FMP")
     for sector in sectors:
         run("factor_ic.py", sector)
         run("model_ic.py", sector)
