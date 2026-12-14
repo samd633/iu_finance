@@ -19,7 +19,7 @@ groups, but no model was adopted (see "Sectors" below). Real Estate is left out.
 | 1 | S&P 500 membership history: every company in the index at any point from 2011Q4, and when it joined and left (a published constituent history, with a local fallback copy, and Wikipedia's current list) | `sp_membership.py` | `sp500_history_local.csv` |
 | 2 | Company data from Financial Modeling Prep (statements, prices, estimates, analyst grades), turned into the fields and metrics defined in `metrics.JSON`. Quarters FMP reports wrongly are repaired first (below) | `fmp_call.py`, `statement_repair.py`, `price_repair.py` | cached in `fmp_cache.sqlite` |
 | 3 | The panel: one row per company and quarter, with every metric, the forward returns and index membership | `python index_panel.py` | `sp500_panel.csv`, `sp500_panel_audit.csv`, `sp500_panel_exclusions.csv`, `sp500_panel_repairs.csv` |
-| 3b | The daily prices the backtests use, saved so step 9 runs without an FMP key | `python return_history.py` | `sp_return_history.csv` |
+| 3b | The company names and daily prices the step 9 reports use, saved so every report runs without an FMP key | `python return_history.py` | `sp_return_history.csv` |
 | 4 | Panel preparation: sector overrides, exclusions, industry groups, quintile ranks per period (within sector or industry group), missing ranks filled (middle bucket, or bottom under `Bottom_If`) | `panel_prep.py` (used by every report) | in memory |
 | 5 | Single-metric test: each metric's IC on its own | `reports/factor_ic.py` | `reports/<sector>_factor_ic_2025Q2/` |
 | 6 | Model search: beam search over metric combinations (one per family, nested rule, holdout and walk-forward) | `reports/beam_ic.py` | `reports/<sector>_beam_ic_2025Q2*/` |
@@ -103,7 +103,7 @@ of delisted prices.
 | `industry_groups.JSON` | Industry groups per sector (FMP industries rolled up; single tickers placed by hand). A sector not listed is one group. |
 | `models.JSON` | Each sector's candidate models A-D: metrics, weights (1 or 1/2) and whether a metric is used reversed. Read by `models_cfg.py`. |
 | `model_choices.JSON` | The #1 and #2 model of each sector. |
-| `fmp_key.txt` | FMP API key (not in git). |
+| `fmp_key.txt` | FMP API key (not in git). Needed only to rebuild the data files (`index_panel.py`, `return_history.py`); the reports run from `sp500_panel.csv` and `sp_return_history.csv`. |
 
 `panel_prep.py` also holds `SECTOR_OVERRIDES` (companies moved to the sector that
 fits their business, e.g. Alphabet and Meta to Technology) and `EXCLUDED_SECTORS`.
@@ -166,8 +166,10 @@ There are two ways to run it:
   without the key line, skip step 2, and run steps 3-6. This reproduces every
   documented result exactly, including the backtests and the top-ranked lists.
 - **From scratch, with a paid FMP key.** Steps 1-6 in full: step 2 rebuilds both
-  files from FMP, which brings in new quarters and FMP's revisions. Commands are
-shown for PowerShell on Windows, where the project was built; in bash, set a
+  files from FMP, which brings in new quarters and FMP's revisions.
+
+Steps 4 (beam search) and the add-on tests in `reports/README.md` also run from
+the two files alone. Commands are shown for PowerShell on Windows, where the project was built; in bash, set a
 variable on the same line instead (`REPORT_SECTOR=Energy python ...`). Sector
 names are spelled as in `models.JSON`: `Technology`, `Healthcare`, `Industrials`,
 `Consumer Cyclical`, `Consumer Defensive`, `Energy`, `Utilities`,
@@ -344,10 +346,12 @@ the same way from its run's `beam_ic` folder (only needed after step 4).
 
 ### The panel snapshot
 
-Every result is computed from `sp500_panel.csv` and, for the backtests,
-`sp_return_history.csv`; neither is in git. The results in `docs/` and on the
-dashboards come from the panel built on 2026-12-05 (after the S&P 500 membership
-checks and the statement and price repairs). Rebuilding it fetches FMP again,
+Every result is computed from `sp500_panel.csv` and `sp_return_history.csv`
+(company names and the backtests' prices); neither is in git. The results in
+`docs/` and on the dashboards come from the panel built on 2026-12-05 (after the
+S&P 500 membership checks and the statement and price repairs) and the price
+file built from it on 2026-12-13 (about 2 MB; it gives the same backtest results
+as the live FMP prices the documented numbers used). Rebuilding it fetches FMP again,
 and FMP revises its data, so a rebuilt panel can move the ICs slightly. To
 reproduce the documented numbers, keep both files and pass them on with the code
 (git ignores every CSV); with them, no FMP key is needed (see step 0). Rebuild
