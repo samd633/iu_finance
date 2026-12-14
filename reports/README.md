@@ -2,7 +2,11 @@
 
 Analyses of the prepared panel (`panel_prep.PanelPrep`). Run from the project
 root; each script writes CSVs to a subfolder here. The CSVs are git-ignored, so
-rerun a script to regenerate them. Shared windows and statistics are in
+rerun a script to regenerate them. Every script runs from two data files in the
+project root, with no FMP key: `sp500_panel.csv` (`index_panel.py`) and
+`sp_return_history.csv` (`return_history.py`: company names for top_ranked, daily
+prices for backtest and quarterly_paths). Without the second file those three
+scripts fetch the same data from FMP, which needs `fmp_key.txt`. Shared windows and statistics are in
 `common.py`; settings (`REPORT_SECTOR`, `BEAM_*`, `ADDON_*`) are listed in the
 top-level README.
 

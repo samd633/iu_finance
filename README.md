@@ -305,15 +305,18 @@ hand: edit `models.JSON` and `model_choices.JSON`, then rerun step 3.
 
 The paper (`docs/Sector_Ranking_Models_Methodology - *.docx`) and the tables
 workbook (`docs/Sector_Ranking_Models_Tables.xlsx`) are edited by hand from these
-CSVs:
+CSVs. Each workbook tab's title gives the paper table it feeds. Edit the workbook
+in Excel only: saving it with openpyxl drops its charts.
 
-| Figures | CSV |
+| Workbook tab | CSV |
 |---|---|
-| IC, t, IC by era, holdout IC (Tables 1, 9, 10; the sector tables) | `<sector>_model_ic_2025Q2/model_summary.csv` |
-| IC by year | `<sector>_model_ic_2025Q2/model_quarterly.csv` |
-| Single-metric ICs (Table 6) | `<sector>_factor_ic_2025Q2/` |
-| CAGRs, annual returns, excess returns (Tables 12-14, Figure 4) | `<sector>_backtest_2025/backtest_annual.csv`, `backtest_summary.csv` |
-| Quarterly and calendar-year returns (workbook tabs G4, G5) | `<sector>_quarterly_2025/quarterly_values.csv`, `quarterly_returns.csv`, `calendar_returns.csv` |
+| T1, T2 (#1 and #2 models), T3 (picks), S.1-S.9 (sector tabs), G2 (IC by era) | `<sector>_model_ic_2025Q2/model_summary.csv` (IC, t, eras, holdout IC); CAGRs from `<sector>_backtest_2025/backtest_summary.csv` |
+| T4 (sample sizes) | `<sector>_factor_ic_2025Q2/sample.csv`; industry groups from `industry_groups.JSON` |
+| T5 (metric families), Appendix (metric definitions) | `metrics.JSON` |
+| T6 (best single metrics) | `<sector>_factor_ic_2025Q2/ic_summary.csv`, Value, Growth and Quality metrics only (`group` column; 125 metrics): counts with `nw_t` >= 2 and >= 1, and the three highest `nw_t` |
+| T7, T8 (backtest of the #1 and #2 models), G1 (IC and backtest summary; IC standard error = IC / t) | `<sector>_model_ic_2025Q2/model_summary.csv`, `<sector>_backtest_2025/backtest_summary.csv`, `backtest_annual.csv` |
+| G3 (IC by calendar year) | `<sector>_model_ic_2025Q2/model_quarterly.csv` |
+| G4 (annual returns), G5 (quarterly returns) | `<sector>_quarterly_2025/calendar_returns.csv`, `quarterly_values.csv`, `quarterly_returns.csv` (Sector CW = the sector at cap weight) |
 
 `model_summary.csv` is rounded to 4 decimals and the backtest CSVs to 3. A
 3-decimal figure that falls on a tie (0.1125) has to be rounded from the
